@@ -9,10 +9,35 @@
 # actually consuming a DB connection string from packages/server's own
 # routes is out of scope here (KAN-1224+).
 
-# One replica until two replicas are shown to fire a schedule once (KAM-340). An approval can now be resolved on
-# any replica (KAM-348). Limits are per replica (KAM-322). See ADR-0066. A live run's event stream still only
-# updates on the replica running it; approvals and reads work from any.
-replicaCount: 1
+# Two replicas: KAM-340 shows a schedule fires once across two, and an approval can be resolved on any replica
+# (KAM-348). Limits are per replica (KAM-322), so the effective limit is replicaCount times the figure. A live run's
+# event stream still only updates on the replica running it; approvals and reads work from any. A single-node
+# try-out (docs/hosted/self-host.md) sets this to 1. See ADR-0066.
+replicaCount: 2
+
+# Keeps one replica up through a node drain or an upgrade. Rendered only when replicaCount is above 1.
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# A Cloudflare Tunnel (docs/hosted/install-homelab.md, KAM-320): a `cloudflared` Deployment that dials out to
+# Cloudflare and carries traffic for the public hostname to this chart's Service, so the home network opens no
+# port. Create the tunnel in the Cloudflare dashboard, route the hostname to http://<service>.<namespace>.svc:80, and
+# put its token in the Secret named below. With a tunnel, set ingress.enabled to false and publicBaseUrl to the
+# public origin.
+tunnel:
+  enabled: false
+  replicas: 2
+  # Pinned, not "latest". Check https://github.com/cloudflare/cloudflared/releases before bumping.
+  image: cloudflare/cloudflared:2025.11.1
+  tokenSecretName: cloudflared-token
+  tokenSecretKey: token
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
 
 # A sentence pinned to the top of every screen (PREVIEW_NOTICE, KAM-320). Set it while the service has no SLA.
 previewNotice: ""
@@ -148,6 +173,7 @@ podLabels: {}
 
 nodeSelector: {}
 tolerations: []
+# Empty and replicaCount above 1: replicas prefer different nodes (preferred, so a one-node cluster still schedules).
 affinity: {}
 
 livenessProbe:

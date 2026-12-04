@@ -6,7 +6,7 @@
 #   scripts/try-cluster.sh            # builds, installs, smoke-tests, then keeps the port-forward open
 #   CLUSTER=k3s SMOKE=0 scripts/try-cluster.sh
 #
-# Settings (environment): CLUSTER=auto|minikube|k3s|kind  IMAGE  RELEASE  PORT  BUILD=1|0  SMOKE=1|0  KEEP=1|0
+# Settings (environment): CLUSTER=auto|minikube|k3s|kind  IMAGE  RELEASE  PORT  BUILD=1|0  SMOKE=1|0  KEEP=1|0  REPLICAS=1
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,6 +15,8 @@ RELEASE="${RELEASE:-kampong}"
 PORT="${PORT:-8080}"
 BUILD="${BUILD:-1}"
 SMOKE="${SMOKE:-1}"
+# One server pod: a try-out on one machine. CI sets 2 to install the chart as the homelab does.
+REPLICAS="${REPLICAS:-1}"
 CLUSTER="${CLUSTER:-auto}"
 # Keep the port-forward open afterwards when run by a person, not in CI.
 KEEP="${KEEP:-$([ -t 1 ] && echo 1 || echo 0)}"
@@ -75,6 +77,7 @@ echo "try-cluster: installing the chart"
 helm upgrade --install "$RELEASE" deploy/helm/kampong-server \
   --set image.repository="$IMAGE_REPO" --set image.tag="$IMAGE_TAG" --set image.pullPolicy=Never \
   --set ingress.enabled=false \
+  --set replicaCount="$REPLICAS" \
   --set runLimits.maxConcurrent=40 \
   --set 'extraEnv[0].name=DATABASE_URL' \
   --set 'extraEnv[0].valueFrom.secretKeyRef.name=kampong-postgres-app' \

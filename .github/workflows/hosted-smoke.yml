@@ -50,7 +50,35 @@ jobs:
           IMAGE: kampong-server:smoke
           BUILD: "0"
           KEEP: "0"
+          REPLICAS: "2"
         run: scripts/try-cluster.sh
+
+      # KAM-320: the homelab install uses the tunnel and the disruption budget, which the run above does not turn on.
+      # Render them and check the server's Service cannot select the tunnel's pods.
+      - name: Render the chart as the homelab installs it
+        run: |
+          helm lint deploy/helm/kampong-server --set tunnel.enabled=true --set ingress.enabled=false
+          helm template kampong deploy/helm/kampong-server --set tunnel.enabled=true --set ingress.enabled=false \
+            --set publicBaseUrl=https://kampong.example.com > rendered.yaml
+          grep -q 'kind: PodDisruptionBudget' rendered.yaml
+          grep -q 'name: TUNNEL_TOKEN' rendered.yaml
+          grep -q 'name: TRUST_PROXY' rendered.yaml
+          grep -q 'podAntiAffinity' rendered.yaml
+          # the Service's selector must match the server's pods and not the tunnel's
+          python3 - <<'PY'
+          import yaml
+          docs = [d for d in yaml.safe_load_all(open("rendered.yaml")) if d]
+          sel = next(d for d in docs if d["kind"] == "Service")["spec"]["selector"]
+          hits = []
+          for d in docs:
+              if d["kind"] == "Deployment":
+                  labels = d["spec"]["template"]["metadata"]["labels"]
+                  if all(labels.get(k) == v for k, v in sel.items()):
+                      hits.append(d["metadata"]["name"])
+          print("service selects pods of:", hits)
+          assert hits == ["kampong-kampong-server"], hits
+          PY
+          kubectl apply --dry-run=server -f rendered.yaml || kubectl apply --dry-run=client -f rendered.yaml
 
       - name: Show the server's log when it failed
         if: failure()

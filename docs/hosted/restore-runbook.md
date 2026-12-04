@@ -45,6 +45,8 @@ Write the date and the three times in the place you keep operations notes.
 
 ## Set up the bucket
 
+For the homelab's Cloudflare R2 bucket, [Install on the homelab](install-homelab.md) has the exact steps; this section is the general form.
+
 1. Create a bucket that only the database's credentials can write to, with versioning off (the plugin manages
    retention) and encryption on at rest if your store offers it.
 2. Create the credentials Secret in the database's namespace before installing the chart:

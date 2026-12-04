@@ -1,0 +1,44 @@
+# An example values file for the homelab install (docs/hosted/install-homelab.md, KAM-320). Copy it OUT of the
+# repository, fill in the bracketed parts, and keep the copy: it holds no secrets, but it is your install's record.
+#
+#   cp deploy/helm/kampong-server/values-homelab.example.yaml ~/kampong-values.yaml
+#   helm upgrade --install kampong deploy/helm/kampong-server -n kampong -f ~/kampong-values.yaml --wait
+
+replicaCount: 2
+
+# Built on the host and imported into k3s (the guide, step 5): there is no registry to pull from.
+image:
+  repository: kampong-server
+  tag: "local"
+  pullPolicy: Never
+
+# Traffic arrives through a Cloudflare Tunnel, so there is no ingress and nothing listens on the home network.
+ingress:
+  enabled: false
+tunnel:
+  enabled: true
+  replicas: 2
+publicBaseUrl: "https://kampong.abangai.dev"
+
+# ADR-0066: shown at the top of every screen until there is an SLA.
+previewNotice: "Preview: no uptime guarantee. Back up anything you cannot lose."
+
+# Where to report a vulnerability (served as /.well-known/security.txt). Use an address you read.
+security:
+  contact: "mailto:[your security address]"
+  policy: "[the page that states your disclosure policy]"
+
+# Dollars per million tokens, so the Usage panel can show a cost. Leave empty to show tokens only.
+modelPricing: {}
+
+# The secrets are created by hand (the guide, step 6) and only referenced here.
+extraEnv:
+  - name: DATABASE_URL
+    valueFrom: { secretKeyRef: { name: kampong-postgres-app, key: uri } }
+  - name: BETTER_AUTH_SECRET
+    valueFrom: { secretKeyRef: { name: kampong-server-secrets, key: auth-secret } }
+  - name: BYOK_ROOT_KEY
+    valueFrom: { secretKeyRef: { name: kampong-server-secrets, key: byok-root-key } }
+  # Must equal the address in the browser, or sign-in is refused.
+  - name: BETTER_AUTH_URL
+    value: "https://kampong.abangai.dev"

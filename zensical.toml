@@ -35,6 +35,7 @@ nav = [
   { "Hosted plan" = [
     { "Overview" = "hosted/index.md" },
     { "Run it yourself (minikube, k3s)" = "hosted/self-host.md" },
+    { "Install on the homelab" = "hosted/install-homelab.md" },
     { "Backup and restore runbook" = "hosted/restore-runbook.md" },
     { "Availability and status" = "hosted/availability.md" },
     { "Incident history" = "hosted/incidents.md" },

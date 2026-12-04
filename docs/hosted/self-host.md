@@ -91,7 +91,7 @@ Open the address, sign up, and go to [First login](#first-login). Read on to see
     ```bash
     helm upgrade --install kampong deploy/helm/kampong-server \
       --set image.repository=kampong-server --set image.tag=local --set image.pullPolicy=Never \
-      --set ingress.enabled=false \
+      --set ingress.enabled=false --set replicaCount=1 \
       --set 'extraEnv[0].name=DATABASE_URL' \
       --set 'extraEnv[0].valueFrom.secretKeyRef.name=kampong-postgres-app' \
       --set 'extraEnv[0].valueFrom.secretKeyRef.key=uri' \
@@ -156,8 +156,9 @@ Set any of these with `--set` or a values file. All are described in `deploy/hel
 - **A database you can keep.** Install CloudNativePG and the `kampong-postgres` chart, and point
   `kampong-postgres-app` at its connection secret. See that chart's README, and run the restore drill before you
   depend on it.
-- **One replica.** Run one until two replicas have been shown to fire a schedule once. Rate limits and a run's live
-  stream are per replica.
+- **Replicas.** The script runs one pod. The chart defaults to two (a schedule fires once across two, KAM-340); the
+  rate limits and a run's live stream are per replica. The homelab install, with a tunnel and backups, is
+  [Install on the homelab](install-homelab.md).
 
 ## Remove it
 
