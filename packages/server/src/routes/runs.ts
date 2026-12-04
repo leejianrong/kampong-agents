@@ -1,4 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
+import { startHeartbeat } from "../run/sse.js";
 import type { FastifyInstance } from "fastify";
 import type { RunEvent } from "@kampong/engine";
 import type { AuthInstance } from "../auth/config.js";
@@ -259,7 +260,11 @@ export function registerRunRoutes(
       );
     };
     run.on("event", onEvent);
-    request.raw.on("close", () => run.off("event", onEvent));
+    const stopHeartbeat = startHeartbeat(reply.raw);
+    request.raw.on("close", () => {
+      run.off("event", onEvent);
+      stopHeartbeat();
+    });
   });
 
   // POST /api/runs/:id/approve -- resolve a run paused at an approval gate.

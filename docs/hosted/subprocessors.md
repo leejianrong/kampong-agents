@@ -1,7 +1,7 @@
 # Subprocessors
 
 A subprocessor is a company that handles customer data on our behalf. This is the list for the hosted preview, checked
-against the code and the deployment on **2026-11-28**. The operator keeps it current and tells customers before a
+against the code and the chart on **2026-12-04**. The Cloudflare rows describe the install guide's plan, not a live service. The operator keeps it current and tells customers before a
 change (the notice period is in the [data processing agreement](dpa.md)).
 
 ## Who handles customer data today
@@ -9,11 +9,12 @@ change (the notice period is in the [data processing agreement](dpa.md)).
 | Who                                  | What they handle                                                                  | Where                  | Status                           |
 | ------------------------------------ | --------------------------------------------------------------------------------- | ---------------------- | -------------------------------- |
 | The operator's homelab (k3s cluster) | Everything the service stores: the database, the running server, its logs         | `[owner: site and country]` | In use; a single site          |
-| The backup bucket host               | Encrypted-in-transit copies of the database and its WAL (see the restore runbook) | `[owner: provider and region]` | **Not yet chosen** for the real install |
+| Cloudflare (Tunnel and DNS)          | All traffic to the service, in clear text at its edge, because it ends TLS there  | Global edge network    | Planned for the install (ADR-0066); not yet live |
+| Cloudflare (R2 object storage)       | Copies of the database and its WAL (see the restore runbook)                      | `[owner: R2 location]` | Planned for the install; not yet live |
 | GitHub                               | The source code and this documentation. No customer data.                         | United States          | Not a subprocessor of customer data |
 
 The table's two bracketed cells are the operator's to fill before a first customer: the physical site and country of
-the homelab, and the bucket provider and region. They cannot be read from the code.
+the homelab, and the R2 bucket's location. They cannot be read from the code.
 
 ## Not subprocessors of ours
 

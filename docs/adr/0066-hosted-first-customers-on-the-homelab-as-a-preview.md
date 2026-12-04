@@ -31,12 +31,20 @@ needs more can run Kampong themselves.
   page themselves need the owner's accounts and are not yet live.
 - Anyone who wants more control can self-host or try it locally on minikube or k3s (KAM-343, in the first
   customer gate), which is also an enterprise expectation.
-- **Replicas.** The chart defaults to one. Two replicas wait on KAM-340 (a test that two replicas fire a
-  scheduled tick once). An approval can be resolved on any replica (KAM-348, done): a paused run records its
+- **Traffic.** The homelab is a machine in the owner's home, so it opens no port. A Cloudflare Tunnel
+  (`cloudflared` in the cluster, the chart's `tunnel` value) dials out and carries `kampong.abangai.dev` to the
+  server, which also hides the home address and ends TLS at Cloudflare. Cloudflare therefore sees the traffic in clear
+  text and is a subprocessor. A port-forward was rejected (exposes the home network, fails behind CGNAT or a changing
+  address), as was Tailscale Funnel (no custom domain). `docs/hosted/install-homelab.md` is the install.
+- **Replicas.** The chart defaults to two, with a disruption budget and a preference for different nodes. KAM-340
+  shows a scheduled tick fires once across two. One machine is still one failure: two replicas protect a rolling
+  upgrade and a crashed pod, not the machine, the disk or the link. An approval can be resolved on any replica (KAM-348, done): a paused run records its
   approval key, and a replica that does not hold the run resumes it from the shared state store, where the
   engine's claim lets exactly one caller win. The live event stream of a run still updates only on the replica
   running it. Rate limits are per replica (KAM-322).
-- **Backups.** A backup that has not been restored is not a backup. KAM-329 runs and times a restore before any
+- **Backups** go to Cloudflare R2 (free tier, S3-compatible), outside the house, so losing the machine does not lose
+  the data. They share a Cloudflare account with the tunnel, so one account compromise reaches both; accepted for the
+  preview. R2 has not yet been run against the restore drill. A backup that has not been restored is not a backup. KAM-329 runs and times a restore before any
   customer pays: the drill and runbook are in `docs/hosted/restore-runbook.md`, and the drill passes in CI on a test
   cluster. It still has to be run, and its time recorded, on the real homelab install.
 - **Invoicing** is manual (KAM-346) and says so.

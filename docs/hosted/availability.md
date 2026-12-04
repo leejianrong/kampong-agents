@@ -1,6 +1,6 @@
 # Availability and status
 
-**The hosted service is a preview. It has no uptime guarantee and no SLA.** It runs on one homelab site (ADR-0066).
+**The hosted service is a preview. It has no uptime guarantee and no SLA.** It runs on one homelab site (ADR-0066), reached through a Cloudflare Tunnel, with two server replicas on one machine: a replica or a rolling upgrade can fail without an outage, the machine or the link cannot.
 This page says what we aim for, how it is measured, what we do when it is down, and what we do not promise, so
 nobody has to guess. It will say "preview" until a step in [When this changes](#when-this-changes) is taken.
 
