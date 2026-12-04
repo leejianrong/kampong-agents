@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Create a kind cluster
-        uses: helm/kind-action@v1.10.0
+        uses: helm/kind-action@v1.15.2
         with:
           cluster_name: drill
           # cert-manager's CRDs use a field older Kubernetes does not know; the default node was too old.
