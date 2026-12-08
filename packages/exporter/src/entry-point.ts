@@ -239,6 +239,16 @@ async function main(): Promise<void> {
   }
 
   if (state.status === "completed") {
+    // ADR-0067: what \`show\` steps said, one line each, ahead of the result. A show step's output is exactly
+    // { message, level }; nothing else makes that shape.
+    const shown = state.trace.flatMap((t) => {
+      const o = t.output as { message?: unknown; level?: unknown } | null | undefined;
+      return o && typeof o === "object" && typeof o.message === "string" &&
+        (o.level === "info" || o.level === "success" || o.level === "warning") &&
+        Object.keys(o).length === 2
+        ? [o.message]
+        : [];
+    });
     emitResult(
       json,
       {
@@ -249,6 +259,7 @@ async function main(): Promise<void> {
         trace: state.trace,
       },
       [
+        ...(json ? [] : shown.map((m) => \`> \${m}\`)),
         state.skipped
           ? \`Run completed early: step "\${state.skipped.step}" skipped the rest (\${state.skipped.reason}).\`
           : "Run completed.",

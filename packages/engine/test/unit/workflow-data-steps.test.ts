@@ -312,3 +312,46 @@ describe("createAgentRun default state store", () => {
     expect(two.skipped?.step).toBe("seen");
   });
 });
+
+describe("show (ADR-0067)", () => {
+  it("fills the text from earlier data and outputs the message and level", async () => {
+    const events = await drive(
+      make([
+        { step: "shape", type: "transform", set: { chance: "trigger.chance" } },
+        {
+          step: "tell",
+          type: "show",
+          text: "Bring an umbrella: {{ shape.chance }}% chance of rain.",
+          level: "warning",
+        },
+      ]),
+      JSON.stringify({ chance: 70 }),
+    );
+    const done = last(events) as Extract<RunEvent, { type: "completed" }>;
+    expect(done.type).toBe("completed");
+    const shown = events.filter((e) => e.type === "step_completed" && e.step === "tell");
+    expect(JSON.stringify(shown)).toContain("Bring an umbrella: 70% chance of rain.");
+    expect(JSON.stringify(shown)).toContain('"level":"warning"');
+  });
+
+  it("defaults the level to info and works inside a foreach body", async () => {
+    const events = await drive(
+      make([
+        {
+          step: "each",
+          foreach: {
+            items: "trigger.names",
+            as: "n",
+            steps: [{ step: "hi", type: "show", text: "Hello {{ n }}" }],
+          },
+        },
+      ]),
+      JSON.stringify({ names: ["Ada", "Bo"] }),
+    );
+    expect(last(events).type).toBe("completed");
+    const text = JSON.stringify(events);
+    expect(text).toContain("Hello Ada");
+    expect(text).toContain("Hello Bo");
+    expect(text).toContain('"level":"info"');
+  });
+});

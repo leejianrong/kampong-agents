@@ -811,6 +811,21 @@ Version 1.1. Each field that holds an expression is a whole JSONata expression, 
   open elsewhere is skipped and not retried automatically; the next tick or redelivery will. The store is SQLite at
   `.kampong/state.db`.
 
+### `show`
+
+Version 1.1. Puts a message in front of the person who ran the workflow (ADR-0067). Nothing is sent anywhere.
+
+```yaml
+- step: tell
+  type: show
+  text: "Bring an umbrella: {{ weather.chance }}% chance of rain."
+  level: warning # info (default) | success | warning
+```
+
+`text` is a template, filled from earlier steps the way a `validate` message is. The step's output is
+`{ message, level }`, so it shows in the run log, in Replay, and in a trace. The canvas draws it on the card and
+lists the messages of the latest run in a Messages panel. An exported project prints each message as a `> ...` line before the result.
+
 ### `foreach`
 
 Version 1.1. Runs a nested list of steps once per item of a list.

@@ -990,12 +990,15 @@ function armBySegment(step: BranchStep, segment: string): WorkflowStep[] | undef
   return key !== undefined && Object.hasOwn(b.cases, key) ? b.cases[key] : undefined;
 }
 
-type DataStep = Extract<WorkflowStep, { type: "transform" | "validate" | "dedupe" }>;
+type DataStep = Extract<WorkflowStep, { type: "transform" | "validate" | "dedupe" | "show" }>;
 
 function isDataStep(step: WorkflowStep): step is DataStep {
   return (
     "type" in step &&
-    (step.type === "transform" || step.type === "validate" || step.type === "dedupe")
+    (step.type === "transform" ||
+      step.type === "validate" ||
+      step.type === "dedupe" ||
+      step.type === "show")
   );
 }
 
@@ -1065,6 +1068,12 @@ async function runDataStep(
       return { output: { passed: false, skipped: true }, skip: reason };
     }
     throw new Error(reason);
+  }
+
+  if (step.type === "show") {
+    // ADR-0067: the message is the output. Nothing leaves the process.
+    const text = String(await resolveTemplate(step.text, data, limits));
+    return { output: { message: text, level: step.level ?? "info" } };
   }
 
   // dedupe: the first run to claim a key within its ttl goes on; every other one ends here.
