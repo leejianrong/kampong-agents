@@ -76,9 +76,9 @@ describe("InspectorTabs", () => {
 
 describe("InspectorTabs: Output shows the run on screen", () => {
   afterEach(cleanup);
-  const open = (info: unknown) => {
+  const open = (info: unknown, input?: unknown) => {
     render(
-      <InspectorRunContext.Provider value={info as never}>
+      <InspectorRunContext.Provider value={{ info, input } as never}>
         <InspectorTabs setup={<p>s</p>} />
       </InspectorRunContext.Provider>,
     );
@@ -103,5 +103,39 @@ describe("InspectorTabs: Output shows the run on screen", () => {
     open({ status: "skipped" });
     const panel = screen.getByRole("tabpanel", { name: "Output" });
     expect(within(panel).getByTestId("run-placeholder").textContent).toContain(NO_RUN_YET);
+  });
+});
+
+describe("InspectorTabs: Input and Output side by side", () => {
+  afterEach(cleanup);
+  const mount = (value: unknown) =>
+    render(
+      <InspectorRunContext.Provider value={value as never}>
+        <InspectorTabs setup={<p>setup field</p>} />
+      </InspectorRunContext.Provider>,
+    );
+
+  it("offers nothing before a run", () => {
+    mount(undefined);
+    expect(screen.queryByTestId("inspector-expand")).toBeNull();
+  });
+
+  it("shows the input, the setup and the output together once a run has data", () => {
+    mount({
+      info: { status: "passed", output: { answer: 42 } },
+      input: { input: "hello" },
+    });
+    const panel = (kind: string) => document.querySelector(`.md3-inspector-tabs__panel--${kind}`)!;
+    expect(panel("test").hasAttribute("hidden")).toBe(true);
+    fireEvent.click(screen.getByTestId("inspector-expand"));
+    const tabs = document.querySelector(".md3-inspector-tabs")!;
+    expect(tabs.getAttribute("data-expanded")).toBe("true");
+    for (const kind of ["setup", "output", "test"]) {
+      expect(panel(kind).hasAttribute("hidden")).toBe(false);
+    }
+    expect(screen.getByTestId("inspector-input").textContent).toContain("hello");
+    expect(screen.getByTestId("inspector-output").textContent).toContain("42");
+    fireEvent.click(screen.getByTestId("inspector-expand"));
+    expect(tabs.getAttribute("data-expanded")).toBeNull();
   });
 });

@@ -24,9 +24,23 @@ export interface TopBarProps {
   editorActive?: boolean;
   /** Back to the canvas: closes Test Run or Checks. */
   onEditor?: () => void;
+  /** The Runs view: the list of this session's runs. Shown once there is a run to list. */
+  runCount?: number;
+  runsActive?: boolean;
+  onRuns?: () => void;
 }
 
-export function TopBar({ name, saveState, actions, onBack, editorActive, onEditor }: TopBarProps) {
+export function TopBar({
+  name,
+  saveState,
+  actions,
+  onBack,
+  editorActive,
+  onEditor,
+  runCount = 0,
+  runsActive,
+  onRuns,
+}: TopBarProps) {
   const run = actions.find((a) => a.surface === "run");
   const yaml = actions.find((a) => a.surface === "yaml");
   // KAM-326: the hosted Deploy panel is the one verb that gets its own button; only the hosted client offers it.
@@ -73,6 +87,18 @@ export function TopBar({ name, saveState, actions, onBack, editorActive, onEdito
             </button>
           )}
           {run && <ViewButton action={run} testId="view-run" />}
+          {onRuns && runCount > 0 && (
+            <button
+              type="button"
+              className="md3-runbar__view"
+              aria-pressed={runsActive}
+              data-testid="view-runs"
+              data-runs-toggle
+              onClick={onRuns}
+            >
+              Runs {runCount}
+            </button>
+          )}
         </div>
       )}
       <span className="md3-runbar__spacer" />

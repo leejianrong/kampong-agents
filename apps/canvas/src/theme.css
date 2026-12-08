@@ -3688,6 +3688,11 @@ select.md3-text-field {
   outline-offset: -2px;
 }
 
+/* UX baseline finding 5: while a panel or the inspector is docked, the run log gives the canvas more height. */
+.md3-app:has(.md3-app__side-pane > :not([hidden])) .md3-runlog__body {
+  height: var(--runlog-body-h, min(9rem, 22vh));
+}
+
 .md3-runlog__body {
   display: flex;
   /* One height for Steps and Timeline, so switching views never moves the canvas (KAM-302). */
@@ -4606,4 +4611,50 @@ select.md3-text-field {
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-on-surface);
   font-weight: 500;
+}
+
+/* UX baseline finding 6: Input | Parameters | Output side by side in the inspector. The pane widens to hold them. */
+.md3-app__side-pane:has(.md3-inspector-tabs[data-expanded="true"]) {
+  flex-basis: min(92vw, 64rem);
+}
+
+.md3-inspector-tabs__expand {
+  align-self: flex-end;
+}
+
+.md3-inspector-tabs[data-expanded="true"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-areas:
+    "expand expand expand"
+    "input setup output";
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.md3-inspector-tabs[data-expanded="true"] .md3-inspector-tabs__expand {
+  grid-area: expand;
+  justify-self: end;
+}
+
+.md3-inspector-tabs[data-expanded="true"] .md3-inspector-tabs__list {
+  display: none;
+}
+
+.md3-inspector-tabs[data-expanded="true"] .md3-inspector-tabs__panel--test {
+  grid-area: input;
+}
+
+.md3-inspector-tabs[data-expanded="true"] .md3-inspector-tabs__panel--setup {
+  grid-area: setup;
+}
+
+.md3-inspector-tabs[data-expanded="true"] .md3-inspector-tabs__panel--output {
+  grid-area: output;
+}
+
+/* Settings follows Setup in the middle column. */
+.md3-inspector-tabs[data-expanded="true"] .md3-inspector-tabs__panel--settings {
+  grid-column: 2;
+  grid-row: 3;
 }

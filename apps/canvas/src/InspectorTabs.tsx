@@ -55,7 +55,12 @@ function RunPlaceholder({ heading, hint }: { heading: string; hint: string }) {
 
 export function InspectorTabs({ setup, settings, initial = "setup", show }: InspectorTabsProps) {
   const base = useId();
-  const run = useContext(InspectorRunContext);
+  const ctx = useContext(InspectorRunContext);
+  const run = ctx?.info;
+  const input = ctx?.input;
+  // Input | Parameters | Output side by side, as n8n's node view has them. Offered once a run has data to show.
+  const [expanded, setExpanded] = useState(false);
+  const canExpand = input !== undefined || run?.output !== undefined || run?.status === "failed";
   const [active, setActive] = useState<InspectorTabId>(initial);
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -84,7 +89,18 @@ export function InspectorTabs({ setup, settings, initial = "setup", show }: Insp
   const idOf = (kind: "tab" | "panel", id: InspectorTabId) => `${base}-${kind}-${id}`;
 
   return (
-    <div className="md3-inspector-tabs">
+    <div className="md3-inspector-tabs" data-expanded={expanded && canExpand ? "true" : undefined}>
+      {canExpand && (
+        <button
+          type="button"
+          className="md3-button md3-button-text md3-inspector-tabs__expand"
+          aria-pressed={expanded}
+          data-testid="inspector-expand"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? "Back to tabs" : "Input and output side by side"}
+        </button>
+      )}
       <div
         role="tablist"
         aria-label="Step sections"
@@ -116,9 +132,9 @@ export function InspectorTabs({ setup, settings, initial = "setup", show }: Insp
           role="tabpanel"
           id={idOf("panel", id)}
           aria-labelledby={idOf("tab", id)}
-          hidden={active !== id}
+          hidden={!(expanded && canExpand) && active !== id}
           tabIndex={0}
-          className="md3-inspector-tabs__panel"
+          className={`md3-inspector-tabs__panel md3-inspector-tabs__panel--${id}`}
         >
           {id === "setup" && setup}
           {id === "output" && run?.status === "failed" && (
@@ -143,7 +159,13 @@ export function InspectorTabs({ setup, settings, initial = "setup", show }: Insp
               hint="After a run, the step's output shows here."
             />
           )}
-          {id === "test" && (
+          {id === "test" && input !== undefined && (
+            <div data-testid="inspector-input">
+              <span className="md3-title-small">What this step received</span>
+              <DataFields value={input} testId="inspector-input-data" />
+            </div>
+          )}
+          {id === "test" && input === undefined && (
             <RunPlaceholder
               heading="What this step received"
               hint="After a run, the input the step got shows here."

@@ -68,6 +68,7 @@ import { useCoachMarks } from "./coachMarks.js";
 import { SampleDataContext } from "./sampleData.js";
 import { useRunSession } from "./runSession.js";
 import { deriveNodeStatuses } from "./runStatus.js";
+import { buildRunLog, rowForStep } from "./runLog.js";
 import { brandsFromCatalog } from "./connectorBrand.js";
 import { RunTrackerProvider, useRunTrackerStore } from "./runTracker.js";
 import { ToolForm } from "./ToolForm.js";
@@ -642,11 +643,23 @@ export function App({
   // the status bar, and the names let a live run say what it needs before it asks to confirm.
   const [missingNames, setMissingNames] = useState<string[] | undefined>(undefined);
   const missingSecrets = missingNames?.length;
+  const [runsOpen, setRunsOpen] = useState(false);
   const runSession = useRunSession(api, runTracker, {
     blockedReason: runBlockedReason,
     refreshKey: source,
     missingSecrets: missingNames,
   });
+  // The inspector's Input and Output panes read the run on show: what this node did, and what it could read.
+  const inspectorRows = useMemo(() => {
+    const record = runSession.viewed;
+    return record ? buildRunLog(record.tracker, record.input, stepTitles) : [];
+  }, [runSession.viewed, stepTitles]);
+  function inspectorRun(node: { id: string; kind: string; data: Record<string, unknown> }) {
+    const info = runStatus[node.id];
+    const step = node.kind === "workflow" ? String(node.data["step"]) : undefined;
+    const row = step !== undefined ? rowForStep(inspectorRows, step) : undefined;
+    return { ...(info && { info }), ...(row && { input: row.input }) };
+  }
   // KAM-220: the first-run marks. They start on a new, blank workflow and follow what the person does.
   const coach = useCoachMarks({
     loaded,
@@ -1413,8 +1426,13 @@ export function App({
                 onEditor={() => {
                   if (openForm === "run" || openForm === "checks") toolbarForm(null);
                 }}
+                runCount={runSession.runs.length}
+                runsActive={runsOpen}
+                onRuns={() => setRunsOpen((v) => !v)}
               />
               <RunControls
+                drawerOpen={runsOpen}
+                onDrawerOpenChange={setRunsOpen}
                 session={runSession}
                 workflow={spec?.agent.workflow}
                 titles={stepTitles}
@@ -1642,7 +1660,7 @@ export function App({
                           ? spec.agent.tools?.find((t) => t.name === node.data.name)
                           : undefined;
                       return (
-                        <InspectorRunContext.Provider value={runStatus[node.id]}>
+                        <InspectorRunContext.Provider value={inspectorRun(node)}>
                           <NodeInspector
                             key={selected}
                             spec={spec}

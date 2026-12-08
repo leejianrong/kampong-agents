@@ -54,6 +54,18 @@ page (`document.body.innerText`), a rough measure only.
 11. **Possible layout bug, not confirmed.** With a side panel open, the bottom bar sits about 120 px above the
     window bottom and leaves an empty strip. Needs a look in a real browser before filing.
 
+## Resolution (2026-12-08)
+
+All eleven findings are addressed in #384 and the follow-up that closed findings 4, 5 and 6:
+
+- **4:** the control is the view switch: Design, Test Run and (once a run exists) Runs. Runs opens the list of this
+  session's runs; Check setup moved into the menu. An Evals view is not drawn: there are no datasets yet (V13,
+  KAM-260/261), and a tab that leads nowhere would repeat the problem. It joins the switch when datasets exist.
+- **5:** the run log is shorter while a panel or the inspector is docked (9rem instead of 15rem), which gave the
+  canvas about 30 px more height in the 1440x900 check, and the Runs drawer no longer needs a second toggle.
+- **6:** with run data on screen the inspector offers "Input and output side by side": What this step received,
+  the step's own fields, and What this step produced, each viewer with Fields, Table and JSON.
+
 ## Where data shows today
 
 Run log (Input, Output, Error per step), node subtitle, the Runs list. No table or schema view; no message view.
