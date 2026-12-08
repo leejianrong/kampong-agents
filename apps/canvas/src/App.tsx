@@ -45,6 +45,7 @@ import { TemplateGallery } from "./TemplateGallery.js";
 import { Canvas } from "./Canvas.js";
 import { EmptyState } from "./EmptyState.js";
 import { DoctorPanel } from "./DoctorPanel.js";
+import { EvalsPanel } from "./EvalsPanel.js";
 import { SecretsPanel } from "./SecretsPanel.js";
 import { DeployPanel } from "./DeployPanel.js";
 import { UsagePanel } from "./UsagePanel.js";
@@ -1882,13 +1883,10 @@ export function App({
                   {evalsOpen && (
                     <Panel
                       title="Evals"
-                      purpose="Score a workflow against a set of examples."
+                      purpose="Compare runs side by side."
                       onClose={() => setEvalsOpen(false)}
                     >
-                      <p className="md3-body-medium" data-testid="evals-empty">
-                        No datasets yet. Datasets and scored runs are planned; until then, the Runs
-                        list keeps this session's runs.
-                      </p>
+                      <EvalsPanel runs={runSession.runs} />
                     </Panel>
                   )}
                   {openForm === "checks" && api.runDoctor && (

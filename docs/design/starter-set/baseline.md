@@ -59,11 +59,12 @@ page (`document.body.innerText`), a rough measure only.
 All eleven findings are addressed in #384 and the follow-up that closed findings 4, 5 and 6:
 
 - **4:** the control is the view switch: Design, Test Run, Runs (once a run exists) and Evals. Runs opens the list of
-  this session's runs; Check setup moved into the menu. Evals opens a panel that says there are no datasets yet
-  (V13, KAM-260/261); it fills in when datasets exist, via the `evals` prop on `TopBar`.
-- **5:** the run log is shorter (9rem) while a panel is docked, and folds to its header while the inspector shows Input
-  and Output side by side, and that view takes the whole working area, as n8n's node view does (638 px tall, full width, at 1440x900; the pane was 40% wide and 462 px tall before). Collapse it to get the canvas back. Folding it for every
-  panel hid the log's own tabs, which broke the run-status spec, so that was not kept.
+  this session's runs; Check setup moved into the menu. Evals lines this session's runs up as examples (what each
+  was run with, how it ended, what it said or produced). Saved datasets and scoring are V13 (KAM-260/261).
+- **5:** every inspector has a Full screen button (Input | fields | Output, whole working area, as n8n's node view),
+  with run data when there is a run and placeholders when there is not. Collapse it to get the canvas back. The
+  default stays a side pane so a step can be edited beside the graph; the run log is shorter while a panel is docked
+  and folds in the full-screen view (638 px tall, full width, at 1440x900; 462 px and 40% wide before).
 - **10:** starters replay cleanly (umbrella-check shows "67% chance of rain" and completes); market-etl, whose recording
   includes the rate-limit failure, is labelled intermediate.
 - **11:** checked in a real browser: the strip was a screenshot artefact (the bar's bottom edge is the viewport's

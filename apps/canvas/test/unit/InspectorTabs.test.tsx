@@ -115,9 +115,13 @@ describe("InspectorTabs: Input and Output side by side", () => {
       </InspectorRunContext.Provider>,
     );
 
-  it("offers nothing before a run", () => {
+  it("offers the full-screen view before a run too, with placeholders", () => {
     mount(undefined);
-    expect(screen.queryByTestId("inspector-expand")).toBeNull();
+    fireEvent.click(screen.getByTestId("inspector-expand"));
+    expect(document.querySelector(".md3-inspector-tabs")!.getAttribute("data-expanded")).toBe(
+      "true",
+    );
+    expect(screen.getAllByTestId("run-placeholder").length).toBeGreaterThan(0);
   });
 
   it("shows the input, the setup and the output together once a run has data", () => {
