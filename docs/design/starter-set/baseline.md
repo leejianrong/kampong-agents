@@ -62,7 +62,7 @@ All eleven findings are addressed in #384 and the follow-up that closed findings
   this session's runs; Check setup moved into the menu. Evals opens a panel that says there are no datasets yet
   (V13, KAM-260/261); it fills in when datasets exist, via the `evals` prop on `TopBar`.
 - **5:** the run log is shorter (9rem) while a panel is docked, and folds to its header while the inspector shows Input
-  and Output side by side, so the working area there is 638 px tall at 1440x900 (462 px before). Folding it for every
+  and Output side by side, and that view takes the whole working area, as n8n's node view does (638 px tall, full width, at 1440x900; the pane was 40% wide and 462 px tall before). Collapse it to get the canvas back. Folding it for every
   panel hid the log's own tabs, which broke the run-status spec, so that was not kept.
 - **10:** starters replay cleanly (umbrella-check shows "67% chance of rain" and completes); market-etl, whose recording
   includes the rate-limit failure, is labelled intermediate.

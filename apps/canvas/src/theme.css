@@ -4614,8 +4614,16 @@ select.md3-text-field {
 }
 
 /* UX baseline finding 6: Input | Parameters | Output side by side in the inspector. The pane widens to hold them. */
+/* n8n's node view: the expanded inspector takes the whole working area; the canvas is back when it is collapsed. */
 .md3-app__side-pane:has(.md3-inspector-tabs[data-expanded="true"]) {
-  flex-basis: min(92vw, 64rem);
+  flex: 1 1 100%;
+}
+
+.md3-app__main:has(.md3-inspector-tabs[data-expanded="true"]) .md3-app__canvas-pane {
+  flex: 0 0 0;
+  min-width: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 
 .md3-inspector-tabs__expand {
