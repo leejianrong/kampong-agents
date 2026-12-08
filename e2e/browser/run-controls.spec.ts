@@ -100,6 +100,12 @@ for (const size of [
       await rows.last().click();
       await expect(page.getByTestId("runs-drawer")).toHaveCount(0);
       await expect(page.getByTestId("run-earlier")).toBeVisible();
+
+      // UX baseline finding 4: the top bar's Runs view opens and closes the same list.
+      await page.getByTestId("view-runs").click();
+      await expect(page.getByTestId("runs-drawer")).toBeVisible();
+      await page.getByTestId("view-runs").click();
+      await expect(page.getByTestId("runs-drawer")).toHaveCount(0);
     });
 
     test("Run is a command, and Live asks first", async ({ page }) => {

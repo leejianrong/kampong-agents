@@ -30,6 +30,9 @@ export interface RunControlsProps {
   workflow?: unknown;
   /** A step's id mapped to its plain-words title (KAM-290), so an approval names steps the way the cards do. */
   titles?: Readonly<Record<string, string>> | undefined;
+  /** The Runs drawer's state, when the app holds it so the top bar's Runs view can open it too. */
+  drawerOpen?: boolean;
+  onDrawerOpenChange?: (open: boolean) => void;
 }
 
 export function RunControls({
@@ -39,13 +42,20 @@ export function RunControls({
   onOpenDetails,
   workflow,
   titles,
+  drawerOpen: drawerProp,
+  onDrawerOpenChange,
 }: RunControlsProps) {
   const { options, mode, canChoose, runs, viewed, latest } = session;
   const root = useRef<HTMLElement>(null);
   const runButton = useRef<HTMLButtonElement>(null);
   const runsButton = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerLocal, setDrawerLocal] = useState(false);
+  const drawerOpen = drawerProp ?? drawerLocal;
+  const setDrawerOpen = (open: boolean) => {
+    setDrawerLocal(open);
+    onDrawerOpenChange?.(open);
+  };
   const drawerId = useId();
 
   // The confirmation takes focus when it opens, and gives it back to Run when it closes.
@@ -58,7 +68,10 @@ export function RunControls({
   useEffect(() => {
     if (!drawerOpen) return;
     function onDown(event: MouseEvent) {
-      if (!root.current?.contains(event.target as Node)) setDrawerOpen(false);
+      const target = event.target as HTMLElement;
+      // The top bar's Runs button toggles the drawer itself.
+      if (target.closest?.("[data-runs-toggle]")) return;
+      if (!root.current?.contains(target)) setDrawerOpen(false);
     }
     document.addEventListener("mousedown", onDown, true);
     return () => document.removeEventListener("mousedown", onDown, true);
@@ -222,7 +235,7 @@ export function RunControls({
         aria-expanded={drawerOpen}
         aria-controls={drawerId}
         data-testid="runs-drawer-toggle"
-        onClick={() => setDrawerOpen((open) => !open)}
+        onClick={() => setDrawerOpen(!drawerOpen)}
       >
         Runs
         {runs.length > 0 && (
