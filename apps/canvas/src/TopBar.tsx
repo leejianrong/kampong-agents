@@ -28,6 +28,8 @@ export interface TopBarProps {
   runCount?: number;
   runsActive?: boolean;
   onRuns?: () => void;
+  /** The Evals view (V13): drawn only when the app passes it, which it does once datasets exist. */
+  evals?: { active: boolean; onOpen: () => void };
 }
 
 export function TopBar({
@@ -40,6 +42,7 @@ export function TopBar({
   runCount = 0,
   runsActive,
   onRuns,
+  evals,
 }: TopBarProps) {
   const run = actions.find((a) => a.surface === "run");
   const yaml = actions.find((a) => a.surface === "yaml");
@@ -97,6 +100,17 @@ export function TopBar({
               onClick={onRuns}
             >
               Runs {runCount}
+            </button>
+          )}
+          {evals && (
+            <button
+              type="button"
+              className="md3-runbar__view"
+              aria-pressed={evals.active}
+              data-testid="view-evals"
+              onClick={evals.onOpen}
+            >
+              Evals
             </button>
           )}
         </div>
