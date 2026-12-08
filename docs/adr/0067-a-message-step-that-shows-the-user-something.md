@@ -18,15 +18,15 @@ first-class answer either. The first starter (a weather check with no model and 
 
 ## Decision
 
-- A new step kind `show` (name provisional) in spec `"1.1"`. Fields: `text` (an expression, so it can use earlier
+- A new step kind `show` in spec `"1.1"`, written `type: show`. Fields: `text` (an expression, so it can use earlier
   step data) and an optional `level` (`info`, `success`, `warning`).
 - A run records each `show` result as a message in the run trace, so it appears in Replay, in the run log and
   in hosted runs without a new store.
 - The canvas draws the text as a small badge on the card after a run, and a **Messages** panel lists the
   messages of the latest run, newest first.
 - `show` never sends anything outside the product. Notifying elsewhere stays with the connectors.
-- A change to the schema updates `docs/reference/` and the JSON Schema in the same PR, and the exporter emits
-  the step as a console log line so exported projects still run.
+- A change to the schema updates `docs/reference/` and the JSON Schema in the same PR, and an exported project prints
+  each message as a `> ...` line before its result.
 
 ## Consequences
 
