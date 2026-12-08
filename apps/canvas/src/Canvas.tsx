@@ -48,6 +48,7 @@ import {
   type LoopGroup,
 } from "./loopGroups.js";
 import { dragOutcome } from "./nodeDrag.js";
+import { shownMessage } from "./runMessages.js";
 import { STATUS_ICON, pillText, reasonLine, type NodeRunInfo } from "./runStatus.js";
 
 // Renders the block canvas (PLAN.md affordance: "Trigger -> Tools ->
@@ -505,6 +506,7 @@ export function Canvas({
                   isNew={fresh.has(node.id)}
                   mark={marks?.[node.id]}
                   {...(run.status === "failed" && { reason: reasonLine(run.message) })}
+                  {...(run.status === "passed" && { shown: shownMessage(run.output) })}
                 />
                 <RunBadge
                   nodeId={node.id}
@@ -809,6 +811,7 @@ const STEP_KIND_WORD: Record<string, string> = {
   transform: "Transform",
   validate: "Validate",
   dedupe: "Dedupe",
+  show: "Show",
 };
 
 /** What a screen reader hears for a node: its kind and name, and where a nested step sits. */

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 // ADR-0063 / KAM-271: a step's input or output as labelled fields a person can scan, instead of a JSON dump.
-// "View as JSON" and Copy stay one click away for the engineer.
+// Fields | Table | JSON, as in n8n, and Copy, stay one click away.
 
 const MAX_ITEMS = 12;
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -82,10 +82,69 @@ function Fields({ value, depth }: { value: Record<string, unknown>; depth: numbe
   );
 }
 
+type Mode = "fields" | "table" | "json";
+const MODE_WORD: Record<Mode, string> = { fields: "Fields", table: "Table", json: "JSON" };
+const MAX_COLUMNS = 8;
+const MAX_ROWS = 50;
+
+/** The rows a Table view can show: a list of records, or the first field of a record that holds one. */
+export function tableRows(value: unknown): Record<string, unknown>[] | undefined {
+  const rows = (v: unknown) =>
+    Array.isArray(v) && v.length > 0 && v.every(isRecord)
+      ? (v as Record<string, unknown>[])
+      : undefined;
+  if (Array.isArray(value)) return rows(value);
+  if (isRecord(value)) {
+    for (const v of Object.values(value)) {
+      const found = rows(v);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+const cell = (v: unknown): string =>
+  v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
+
+function Table({ rows }: { rows: Record<string, unknown>[] }) {
+  const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))].slice(0, MAX_COLUMNS);
+  return (
+    <div className="md3-datafields__tablewrap">
+      <table className="md3-datafields__table">
+        <thead>
+          <tr>
+            {columns.map((c) => (
+              <th key={c} scope="col">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.slice(0, MAX_ROWS).map((r, i) => (
+            <tr key={i}>
+              {columns.map((c) => (
+                <td key={c}>{cell(r[c])}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length > MAX_ROWS && (
+        <p className="md3-fields__empty">and {rows.length - MAX_ROWS} more</p>
+      )}
+    </div>
+  );
+}
+
+/** One way to look at any step's data: Fields, Table (when it is a list of records) or JSON (ADR-0063, n8n's pattern). */
 export function DataFields({ value, testId }: { value: unknown; testId: string }) {
-  const [asText, setAsText] = useState(false);
+  const [picked, setPicked] = useState<Mode>("fields");
   const [copied, setCopied] = useState(false);
   const json = asJson(value);
+  const rows = tableRows(value);
+  const modes: Mode[] = rows ? ["fields", "table", "json"] : ["fields", "json"];
+  const mode: Mode = modes.includes(picked) ? picked : "fields";
   async function copy() {
     try {
       await navigator.clipboard.writeText(json);
@@ -98,20 +157,21 @@ export function DataFields({ value, testId }: { value: unknown; testId: string }
   return (
     <div className="md3-datafields" data-testid={testId}>
       <div className="md3-datafields__bar">
-        <button
-          type="button"
-          className="md3-button md3-button-text"
-          aria-pressed={asText}
-          onClick={() => setAsText((v) => !v)}
-        >
-          {asText ? "View as fields" : "View as JSON"}
-        </button>
+        <div className="md3-datafields__seg" role="group" aria-label="View data as">
+          {modes.map((m) => (
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setPicked(m)}>
+              {MODE_WORD[m]}
+            </button>
+          ))}
+        </div>
         <button type="button" className="md3-button md3-button-text" onClick={() => void copy()}>
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      {asText ? (
+      {mode === "json" ? (
         <pre className="md3-code-block">{json}</pre>
+      ) : mode === "table" && rows ? (
+        <Table rows={rows} />
       ) : isRecord(value) ? (
         <Fields value={value} depth={0} />
       ) : (

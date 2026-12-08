@@ -195,9 +195,9 @@ for (const size of [
     test("the menu is a menu: arrows move, Escape closes and returns focus", async ({ page }) => {
       const button = page.getByRole("button", { name: "Menu", exact: true });
       await button.click();
-      await expect(page.getByRole("menuitem", { name: "Add step" })).toBeFocused();
+      await expect(page.getByRole("menuitem", { name: "Check setup" })).toBeFocused();
       await page.keyboard.press("ArrowDown");
-      await expect(page.getByRole("menuitem", { name: "Add tool" })).toBeFocused();
+      await expect(page.getByRole("menuitem", { name: "Add step" })).toBeFocused();
       await page.keyboard.press("ArrowUp");
       await page.keyboard.press("ArrowUp");
       await expect(page.getByRole("menuitem", { name: "Export YAML" })).toBeFocused();
@@ -227,7 +227,7 @@ for (const size of [
       });
     }
 
-    test("Checks is one entry point, in the top bar, named Check setup (KAM-286)", async ({
+    test("Checks is one entry point, in the menu, named Check setup (KAM-286)", async ({
       page,
     }) => {
       await expect(
@@ -275,6 +275,8 @@ test.describe("palette", () => {
     await expect(page.locator('.react-flow__node[data-id^="agent:"] .md3-node__title')).toHaveText(
       "Manual",
     );
+    // The palette starts closed (UX baseline 2026-12-08); open it from its Steps button.
+    await page.getByRole("button", { name: "Steps", exact: true }).click();
     await page.getByTestId("step-palette").getByRole("button", { name: "+ Tool" }).click();
     await expect(page.getByRole("form", { name: "Add Tool" })).toBeVisible();
   });

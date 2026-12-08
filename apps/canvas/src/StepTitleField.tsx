@@ -53,8 +53,7 @@ export function StepTitleField({
         }}
       />
       <span className="md3-body-small md3-field__hint">
-        Shown first on the card and in the run log. The step's id stays "{stepId}", which other
-        steps use to read its result.
+        Shown on the card and in the run log. Id: {stepId}
       </span>
     </label>
   );

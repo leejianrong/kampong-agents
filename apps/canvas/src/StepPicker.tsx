@@ -51,6 +51,7 @@ const KIND_TILE: Record<StepKind, { icon: IconName; category: Category }> = {
   transform: { icon: "transform", category: "data" },
   validate: { icon: "shield", category: "data" },
   dedupe: { icon: "copy", category: "data" },
+  show: { icon: "message", category: "data" },
   foreach: { icon: "loop", category: "flow" },
   branch: { icon: "branch", category: "flow" },
   stop: { icon: "stop", category: "flow" },

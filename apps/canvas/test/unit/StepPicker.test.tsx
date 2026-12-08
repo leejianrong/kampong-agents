@@ -22,6 +22,7 @@ describe("StepPicker", () => {
       "action",
       "tool",
       "approval",
+      "show",
       "transform",
       "validate",
       "dedupe",

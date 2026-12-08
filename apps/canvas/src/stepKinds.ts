@@ -10,6 +10,7 @@ export type StepKind =
   | "transform"
   | "validate"
   | "dedupe"
+  | "show"
   | "foreach"
   | "branch"
   | "stop";
@@ -51,6 +52,11 @@ export const KIND_HELP: Record<StepKind, { label: string; what: string; example:
     what: "Skip anything already handled within a time window.",
     example: "Example: ignore a ticket seen in the last 24h.",
   },
+  show: {
+    label: "Show",
+    what: "Tell whoever ran the workflow something, in your own words.",
+    example: "Example: bring an umbrella, there is a 70% chance of rain.",
+  },
   foreach: {
     label: "Foreach",
     what: "Repeat the steps inside for each item in a list.",
@@ -77,6 +83,7 @@ export const KIND_KEYWORDS: Record<StepKind, string> = {
   transform: "set compute map calculate values",
   validate: "check assert verify",
   dedupe: "duplicate once unique already seen",
+  show: "message tell say notify display output result",
   foreach: "loop repeat each list iterate",
   branch: "if else switch case route decide",
   stop: "end halt exit finish",
@@ -90,7 +97,7 @@ export interface KindCategory {
 
 /** How the palette and the picker group the kinds (KAM-213). */
 export const KIND_CATEGORIES: KindCategory[] = [
-  { id: "work", label: "Do work", kinds: ["action", "tool", "approval"] },
+  { id: "work", label: "Do work", kinds: ["action", "tool", "approval", "show"] },
   { id: "data", label: "Work with data", kinds: ["transform", "validate", "dedupe"] },
   { id: "flow", label: "Control the flow", kinds: ["foreach", "branch", "stop", "condition"] },
 ];

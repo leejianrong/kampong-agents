@@ -69,6 +69,7 @@ const KIND_LABEL: Record<SpanKind, string> = {
   transform: "Prepare data",
   validate: "Check",
   dedupe: "Skip repeats",
+  show: "Message",
   foreach: "Loop",
   branch: "Branch",
   stop: "Stop",

@@ -24,6 +24,8 @@ describe("describeCron", () => {
     ["0 8 * * 6,0", "at 08:00 on weekends"],
     ["0 9 * * mon,wed", "at 09:00 on Monday, Wednesday"],
     ["0 9,17 * * *", "at 09:00, 17:00 every day"],
+    ["0 */6 * * *", "every 6 hours"],
+    ["15 */2 * * *", "every 2 hours at minute 15"],
   ])("reads %s as %j", (cron, expected) => {
     expect(words(cron)).toBe(expected);
   });

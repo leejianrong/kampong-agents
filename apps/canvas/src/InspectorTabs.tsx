@@ -1,4 +1,14 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { DataFields, isEmptyData } from "./DataFields.js";
+import { InspectorRunContext } from "./InspectorRunContext.js";
 
 // The inspector shell (KAM-212): every node form shows the same four tabs, the way n8n's node view and
 // Activepieces' inspector do. Setup holds the few fields most people need, Settings the rest (error handling,
@@ -45,6 +55,7 @@ function RunPlaceholder({ heading, hint }: { heading: string; hint: string }) {
 
 export function InspectorTabs({ setup, settings, initial = "setup", show }: InspectorTabsProps) {
   const base = useId();
+  const run = useContext(InspectorRunContext);
   const [active, setActive] = useState<InspectorTabId>(initial);
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -110,7 +121,23 @@ export function InspectorTabs({ setup, settings, initial = "setup", show }: Insp
           className="md3-inspector-tabs__panel"
         >
           {id === "setup" && setup}
-          {id === "output" && (
+          {id === "output" && run?.status === "failed" && (
+            <div className="md3-inspector-tabs__empty" data-testid="inspector-output-error">
+              <span className="md3-title-small">This step failed</span>
+              <p className="md3-body-medium">{run.message}</p>
+            </div>
+          )}
+          {id === "output" && run?.status !== "failed" && run?.output !== undefined && (
+            <div data-testid="inspector-output">
+              <span className="md3-title-small">What this step produced</span>
+              {isEmptyData(run.output) ? (
+                <p className="md3-body-medium md3-field__hint">Nothing.</p>
+              ) : (
+                <DataFields value={run.output} testId="inspector-output-data" />
+              )}
+            </div>
+          )}
+          {id === "output" && run?.status !== "failed" && run?.output === undefined && (
             <RunPlaceholder
               heading="What this step produced"
               hint="After a run, the step's output shows here."

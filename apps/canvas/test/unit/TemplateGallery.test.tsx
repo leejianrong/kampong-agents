@@ -19,7 +19,20 @@ const TEMPLATES: TemplateSummary[] = [
     name: "market-etl",
     title: "Daily stock price tracker",
     description: "Looks up prices every day and tells you when one moves a lot.",
+    summary: "Track prices and hear when one moves a lot.",
+    level: "intermediate",
+    needs: "Alpha Vantage and Slack accounts",
     stepKinds: ["foreach", "tool", "validate"],
+    runsOffline: true,
+  },
+  {
+    name: "umbrella-check",
+    title: "Umbrella check",
+    description: "Looks up today's weather and tells you whether to bring an umbrella.",
+    summary: "Is it going to rain today?",
+    level: "basic",
+    needs: "nothing",
+    stepKinds: ["tool", "transform", "branch", "show"],
     runsOffline: true,
   },
   {
@@ -77,9 +90,19 @@ describe("template gallery (KAM-216)", () => {
 
     const card = await screen.findByTestId("template-market-etl");
     expect(card.textContent).toContain("Daily stock price tracker");
-    expect(card.textContent).toContain("Looks up prices every day");
-    expect(card.textContent).toContain("Foreach");
-    expect(card.textContent).toContain("Validate");
+    // Step kinds are no longer listed on the card; the level and what it needs are (ADR-0068).
+    expect(card.textContent).not.toContain("Foreach");
+    expect(card.textContent).toContain("Track prices and hear when one moves a lot.");
+    expect(screen.getByTestId("template-market-etl-level").textContent).toBe("Intermediate");
+    expect(screen.getByTestId("template-market-etl-needs").textContent).toContain(
+      "Needs: Alpha Vantage and Slack accounts. Replay needs none of it.",
+    );
+    // A basic starter needs nothing, so it says so without the replay note, and comes first.
+    expect(screen.getByTestId("template-umbrella-check-needs").textContent).toBe("Needs: nothing");
+    const order = screen
+      .getAllByTestId(/^template-(umbrella-check|market-etl|support-triage)$/)
+      .map((el) => el.dataset.testid);
+    expect(order[0]).toBe("template-umbrella-check");
     expect(screen.getByTestId("template-market-etl-offline").textContent).toBe("Runs offline");
     // Only a template with recorded data gets the badge.
     expect(screen.queryByTestId("template-support-triage-offline")).toBeNull();

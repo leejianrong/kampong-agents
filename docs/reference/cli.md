@@ -41,8 +41,8 @@ that exists but cannot be read is still reported as an error. A spec with `workf
 While the YAML is broken, the canvas keeps the last valid version, names the line to fix and says
 saves are paused.
 
-**Templates in the canvas.** The empty state also lists the ready-made templates, each with a friendly
-title, a plain description, chips for the kinds of step it uses and a **Runs offline** badge when it ships
+**Templates in the canvas.** The empty state also lists the ready-made templates, easiest first, each with a friendly
+title, a **Basic**, **Intermediate** or **Advanced** badge, one line on what it does, what it **Needs**, and a **Runs offline** badge when it ships
 recorded data. **New from template** in the menu (**⋮**) and the command palette opens the same list on a
 workflow that already exists; choosing one there asks before replacing it. Choosing a template saves its
 `agent.yaml` and copies its recorded `fixtures/` to `.kampong/fixtures/`, where a replay run looks, so it runs
@@ -150,10 +150,13 @@ Lists the ready-made specs that ship with kampong: complete folders to copy and 
 kampong templates [--json]
 ```
 
-`--json` prints an array of `{ name, title, description, stepKinds, runsOffline, path }`. `title` and
-`description` come from the folder's `template.json` (a friendly name and a plain-language description of the
-job); `stepKinds` and `runsOffline` are worked out from the spec and the `fixtures/` folder. The command
-copies nothing; copy the folder yourself, or choose the template in `kampong dev` (see above). Today there are three: `market-etl`, a scheduled price pipeline (see
+`--json` prints an array of `{ name, title, description, summary, level, needs, stepKinds, runsOffline, path }`.
+`title`, `description`, `summary` (one line for the picker), `level` (`basic`, `intermediate` or `advanced`) and
+`needs` (what it takes to run live, in words) come from the folder's `template.json`; `stepKinds` and `runsOffline`
+are worked out from the spec and the `fixtures/` folder. The levels are defined in ADR-0068. The command
+copies nothing; copy the folder yourself, or choose the template in `kampong dev` (see above). Today there are six. The basic ones need nothing, or one model, and ship a recording:
+`umbrella-check` (a free weather service, no key, no model), `tidy-note` and `route-message` (one model step each).
+The others are `market-etl`, a scheduled price pipeline (see
 [Scheduled data pipelines](../tutorial/pipelines.md)), `support-triage`, an inbox assistant that drafts replies, and `webhook-triage`, an alert webhook where a model decides and a person approves the Slack post.
 
 ## `kampong doctor`

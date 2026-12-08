@@ -729,6 +729,32 @@ select.md3-text-field {
   color: var(--md-sys-color-on-surface-variant);
 }
 
+/* A show step's message, drawn on its card after a run (ADR-0067). Level is a word in the log as well as a tint. */
+.kg-card__shown {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--md-shape-corner-small);
+  font-size: var(--md-type-body-small-size);
+  line-height: var(--md-type-body-small-line);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.kg-card__shown--success {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.kg-card__shown--warning {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
 .kg-card__chip {
   display: inline-block;
   max-width: 100%;
@@ -2583,6 +2609,38 @@ select.md3-text-field {
   color: var(--md-sys-color-on-surface-variant);
 }
 
+.md3-template-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.md3-template-card__needs {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* The ladder (ADR-0068): the word is the signal, the tint only helps the eye. */
+.md3-chip--level {
+  border-color: transparent;
+  font-weight: 500;
+}
+
+.md3-chip--basic {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.md3-chip--intermediate {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.md3-chip--advanced {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
 .md3-chip--offline {
   border-color: transparent;
   background: var(--md-sys-color-secondary-container);
@@ -3824,6 +3882,48 @@ select.md3-text-field {
 }
 
 /* Run log: the Steps / Timeline switch and the Timeline view (KAM-258, ADR-0063). */
+.md3-runlog__messages {
+  list-style: none;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow: auto;
+}
+
+.md3-runlog__message {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--md-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.md3-runlog__message--success {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.md3-runlog__message--warning {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.md3-runlog__message-level {
+  font-size: var(--md-type-label-small-size, 0.6875rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.md3-runlog__message-text {
+  font-size: var(--md-type-body-large-size, 1rem);
+  line-height: 1.5rem;
+}
+
 .md3-runlog__views {
   display: flex;
   padding: 2px;
@@ -4444,5 +4544,66 @@ select.md3-text-field {
 
 .md3-usage__table th:first-child {
   text-align: left;
+  font-weight: 500;
+}
+
+/* The data viewer's Fields | Table | JSON switch and its table (UX baseline 2026-12-08). */
+.md3-datafields__seg {
+  display: inline-flex;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-shape-corner-full, 999px);
+  overflow: hidden;
+}
+
+.md3-datafields__seg button {
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-size: var(--md-type-label-large-size, 0.875rem);
+  padding: 0.25rem 0.875rem;
+  cursor: pointer;
+}
+
+.md3-datafields__seg button + button {
+  border-left: 1px solid var(--md-sys-color-outline);
+}
+
+.md3-datafields__seg button[aria-pressed="true"] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.md3-datafields__seg button:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.md3-datafields__tablewrap {
+  overflow: auto;
+  max-width: 100%;
+}
+
+.md3-datafields__table {
+  border-collapse: collapse;
+  font-size: var(--md-type-body-small-size);
+  width: 100%;
+}
+
+.md3-datafields__table th,
+.md3-datafields__table td {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.md3-datafields__table th {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
   font-weight: 500;
 }

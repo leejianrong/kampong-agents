@@ -30,6 +30,10 @@ const NOISY_ALERT = JSON.stringify({
 });
 
 const CASES = [
+  // The basic starter (ADR-0068): no model, no key, one recorded weather answer, and a message at the end.
+  { name: "umbrella-check", input: "", asks: false },
+  { name: "tidy-note", input: "", asks: false },
+  { name: "route-message", input: "", asks: false },
   { name: "market-etl", input: "", asks: false },
   // The recorded ticket is an unsure one (KAM-283), so a replay stops at the approval step: asking a person is the
   // trust feature the first run should show.
@@ -102,6 +106,15 @@ describe("replay needs no keys (KAM-233)", () => {
         output: { each_symbol?: { errors: { item: string }[] }; report?: { failed: number } };
       };
       expect(outcome.status).toBe("completed");
+      if (name === "umbrella-check") {
+        // The recording says 67% for London, above the 40% default threshold.
+        expect(outcome.output).toMatchObject({
+          umbrella: {
+            level: "warning",
+            message: expect.stringContaining("Bring an umbrella: 67%"),
+          },
+        });
+      }
       if (name === "market-etl") {
         // Only the deliberately recorded rate-limit answer for MSFT.
         expect(outcome.output.each_symbol!.errors.map((e) => e.item)).toEqual(["MSFT"]);

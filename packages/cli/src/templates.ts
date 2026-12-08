@@ -15,6 +15,12 @@ export interface TemplateInfo {
   title: string;
   /** What the template does, in plain words. */
   description: string;
+  /** One line for the picker (`summary` in template.json); the description when there is none. */
+  summary: string;
+  /** How much a newcomer has to take on (ADR-0068): basic, intermediate or advanced. */
+  level: "basic" | "intermediate" | "advanced";
+  /** What it needs before it runs live, in words ("nothing", "Gmail and a model"). Replay needs none of it. */
+  needs: string;
   /** The kinds of step it uses, in first-seen order (`action`, `tool`, `foreach`, ...), for the gallery's chips. */
   stepKinds: string[];
   /** It ships recorded fixtures, so it runs in replay with no key and no network. */
@@ -38,11 +44,22 @@ export function listTemplates(dir: string = templatesDir()): TemplateInfo[] {
     if (!existsSync(join(path, "agent.yaml"))) continue;
     let description = "";
     let title = entry.name;
+    let summary = "";
+    let level: TemplateInfo["level"] = "intermediate";
+    let needs = "";
     try {
       const meta = JSON.parse(readFileSync(join(path, "template.json"), "utf8")) as {
         title?: unknown;
         description?: unknown;
+        summary?: unknown;
+        level?: unknown;
+        needs?: unknown;
       };
+      if (typeof meta.summary === "string") summary = meta.summary;
+      if (meta.level === "basic" || meta.level === "intermediate" || meta.level === "advanced") {
+        level = meta.level;
+      }
+      if (typeof meta.needs === "string") needs = meta.needs;
       if (typeof meta.description === "string") description = meta.description;
       if (typeof meta.title === "string" && meta.title.trim()) title = meta.title;
     } catch {
@@ -52,6 +69,9 @@ export function listTemplates(dir: string = templatesDir()): TemplateInfo[] {
       name: entry.name,
       title,
       description,
+      summary: summary || description,
+      level,
+      needs,
       stepKinds: stepKindsOf(join(path, "agent.yaml")),
       runsOffline: existsSync(join(path, "fixtures")),
       path,

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { TemplateSummary } from "./api.js";
-import { KIND_HELP, type StepKind } from "./stepKinds.js";
 
 // The template gallery (KAM-216): the ready-made workflows `kampong templates` lists, as cards with a friendly
 // title, what the job does in plain words, the kinds of step it uses and a badge when it runs on recorded data
@@ -16,9 +15,8 @@ export interface TemplateGalleryProps {
   busy?: boolean;
 }
 
-function kindLabel(kind: string): string {
-  return (KIND_HELP as Record<string, { label: string }>)[kind]?.label ?? kind;
-}
+const LEVEL_ORDER = { basic: 0, intermediate: 1, advanced: 2 } as const;
+const LEVEL_WORD = { basic: "Basic", intermediate: "Intermediate", advanced: "Advanced" } as const;
 
 export function TemplateGallery({
   templates,
@@ -27,27 +25,45 @@ export function TemplateGallery({
   busy = false,
 }: TemplateGalleryProps) {
   const [confirming, setConfirming] = useState<string | null>(null);
+  // Easiest first, so a newcomer's eye lands on the starter that needs nothing (ADR-0068).
+  const ordered = [...templates].sort(
+    (a, b) => LEVEL_ORDER[a.level ?? "intermediate"] - LEVEL_ORDER[b.level ?? "intermediate"],
+  );
   return (
     <ul className="md3-template-list" data-testid="template-gallery">
-      {templates.map((t) => (
+      {ordered.map((t) => (
         <li key={t.name} className="md3-template-card" data-testid={`template-${t.name}`}>
-          <h4 className="md3-title-small">{t.title}</h4>
-          <p className="md3-body-small">{t.description}</p>
-          <div className="md3-template-card__chips">
-            {t.runsOffline && (
+          <div className="md3-template-card__head">
+            <h4 className="md3-title-small">{t.title}</h4>
+            {t.level && (
+              <span
+                className={`md3-chip md3-chip--level md3-chip--${t.level}`}
+                data-testid={`template-${t.name}-level`}
+              >
+                {LEVEL_WORD[t.level]}
+              </span>
+            )}
+          </div>
+          <p className="md3-body-small">{t.summary ?? t.description}</p>
+          {t.needs !== undefined && t.needs !== "" && (
+            <p
+              className="md3-body-small md3-template-card__needs"
+              data-testid={`template-${t.name}-needs`}
+            >
+              Needs: {t.needs}
+              {t.runsOffline && t.needs !== "nothing" ? ". Replay needs none of it." : ""}
+            </p>
+          )}
+          {t.runsOffline && (
+            <div className="md3-template-card__chips">
               <span
                 className="md3-chip md3-chip--offline"
                 data-testid={`template-${t.name}-offline`}
               >
                 Runs offline
               </span>
-            )}
-            {t.stepKinds.map((k) => (
-              <span key={k} className="md3-chip">
-                {kindLabel(k as StepKind)}
-              </span>
-            ))}
-          </div>
+            </div>
+          )}
           {confirming === t.name ? (
             <div className="md3-template-card__confirm" role="group" aria-label="Confirm replace">
               <p className="md3-body-small">

@@ -1249,7 +1249,7 @@ function runTemplatesCommand(args: string[], io: CliIO): number {
   if (templates.length === 0) io.stdout("No templates found.");
   const width = Math.max(0, ...templates.map((t) => t.name.length));
   for (const t of templates) {
-    io.stdout(`${t.name.padEnd(width)}  ${t.description}`);
+    io.stdout(`${t.name.padEnd(width)}  [${t.level}] ${t.description}`);
     io.stdout(`${" ".repeat(width)}  ${t.path}`);
   }
   return EXIT_SUCCESS;

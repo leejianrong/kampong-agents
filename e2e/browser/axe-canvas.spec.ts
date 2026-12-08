@@ -83,10 +83,8 @@ for (const size of [
       });
       await page.getByRole("button", { name: "Test Run", exact: true }).click();
       await expectClean(page, "Test Run with a finished run");
-      await page
-        .getByRole("banner")
-        .getByRole("button", { name: "Check setup", exact: true })
-        .click();
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Check setup", exact: true }).click();
       await expectClean(page, "the Check setup panel");
 
       for (const status of [/^Trigger/, /^Vars/, /^Guardrails$/, /^Secrets/]) {
@@ -148,8 +146,8 @@ for (const size of [
           }),
         );
       }
-      // The top bar comes first: the Editor / Test Run / Checks switch, then the YAML toggle.
-      expect(stops[0]).toContain("Editor");
+      // The top bar comes first: the Design / Test Run switch, then the YAML toggle.
+      expect(stops[0]).toContain("Design");
       expect(stops.slice(0, 5).join("\n")).toContain("show YAML");
       // No line is a stop.
       expect(stops.filter((s) => s.includes("Line from"))).toEqual([]);

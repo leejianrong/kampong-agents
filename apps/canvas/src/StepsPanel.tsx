@@ -116,10 +116,13 @@ function insideCount(refs: StepRef[], ref: StepRef): string | undefined {
 type ActionRef = StepRef & { step: Extract<StepRef["step"], { action: string }> };
 const isAction = (ref: StepRef): ref is ActionRef => ref.kind === "action";
 type DataRef = StepRef & {
-  step: Extract<StepRef["step"], { type: "transform" | "validate" | "dedupe" }>;
+  step: Extract<StepRef["step"], { type: "transform" | "validate" | "dedupe" | "show" }>;
 };
 const isData = (ref: StepRef): ref is DataRef =>
-  ref.kind === "transform" || ref.kind === "validate" || ref.kind === "dedupe";
+  ref.kind === "transform" ||
+  ref.kind === "validate" ||
+  ref.kind === "dedupe" ||
+  ref.kind === "show";
 type SimpleRef = StepRef & { step: Parameters<typeof simpleStepToEditInput>[0] };
 const isSimple = (ref: StepRef): ref is SimpleRef => isSimpleStep(ref.step);
 type ForEachRef = StepRef & { step: Extract<StepRef["step"], { foreach: unknown }> };
@@ -516,6 +519,31 @@ export function StepsPanel({
                           value={editing.input.message}
                           onChange={(e) => patchData({ message: e.target.value })}
                         />
+                      </label>
+                    </>
+                  )}
+                  {editing.input.kind === "show" && (
+                    <>
+                      <label className="md3-field">
+                        <span className="md3-body-small md3-field__label">Message</span>
+                        <textarea
+                          className="md3-text-field"
+                          rows={2}
+                          value={editing.input.text}
+                          onChange={(e) => patchData({ text: e.target.value })}
+                        />
+                      </label>
+                      <label className="md3-field">
+                        <span className="md3-body-small md3-field__label">Kind of message</span>
+                        <select
+                          className="md3-text-field"
+                          value={editing.input.level}
+                          onChange={(e) => patchData({ level: e.target.value })}
+                        >
+                          <option value="info">Note</option>
+                          <option value="success">Good news</option>
+                          <option value="warning">Heads up</option>
+                        </select>
                       </label>
                     </>
                   )}

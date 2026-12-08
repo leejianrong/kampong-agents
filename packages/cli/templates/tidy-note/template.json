@@ -1,0 +1,7 @@
+{
+  "title": "Tidy a note",
+  "summary": "Turn a messy note into a title, a summary and tags.",
+  "description": "Asks a model to tidy a messy note and shows you the result. It starts with a recorded answer, so you can try it without any key.",
+  "level": "basic",
+  "needs": "a model"
+}

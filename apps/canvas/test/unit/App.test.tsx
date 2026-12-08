@@ -322,9 +322,8 @@ describe("App", () => {
       );
       render(<App />);
       await waitFor(() => expect(screen.getByText(/^Manual$/)).toBeTruthy());
-      fireEvent.click(
-        within(screen.getByRole("banner")).getByRole("button", { name: "Check setup" }),
-      );
+      fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Menu" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Check setup" }));
       // It runs as the panel opens (KAM-311).
       expect(await screen.findByText(/^Needs your X/)).toBeTruthy();
       expect(JSON.parse(calls.find((c) => c.url.endsWith("/api/doctor"))!.body!)).toEqual({});

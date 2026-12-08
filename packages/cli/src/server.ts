@@ -501,13 +501,18 @@ export function createDevServer({
   // replay run looks, so it runs with no key. The hosted server has no template route yet; the canvas hides the
   // gallery when the client has no `listTemplates`.
   app.get("/api/templates", async () =>
-    listTemplates().map(({ name, title, description, stepKinds, runsOffline }) => ({
-      name,
-      title,
-      description,
-      stepKinds,
-      runsOffline,
-    })),
+    listTemplates().map(
+      ({ name, title, description, summary, level, needs, stepKinds, runsOffline }) => ({
+        name,
+        title,
+        description,
+        summary,
+        level,
+        needs,
+        stepKinds,
+        runsOffline,
+      }),
+    ),
   );
 
   app.post<{ Body: { name?: unknown; replace?: unknown } }>(

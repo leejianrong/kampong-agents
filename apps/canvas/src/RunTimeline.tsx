@@ -25,6 +25,7 @@ const KIND_CLASS: Partial<Record<TimelineRow["kind"], string>> = {
   transform: "data",
   validate: "guard",
   dedupe: "guard",
+  show: "data",
 };
 
 /** Reads the run's trace: once it ends, and every second while it goes (or waits on a person). */

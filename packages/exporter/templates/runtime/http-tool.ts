@@ -207,7 +207,9 @@ function buildHttpRequest(
   const secrets: string[] = [];
   // See ENV_TOKEN: data is substituted only into the author's literal text, env values are
   // inserted verbatim.
-  const resolve = (text: string): string => resolveTemplate(text, env, secrets, sub);
+  // A template that is one `{{ expression }}` resolves to the value itself (a number, a boolean), so a field can
+  // arrive here as one; it is text on the wire either way.
+  const resolve = (text: string): string => resolveTemplate(String(text), env, secrets, sub);
 
   const headers: Record<string, string> = {};
   for (const [name, value] of Object.entries(tool.headers ?? {})) {

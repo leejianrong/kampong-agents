@@ -127,8 +127,8 @@ describe("run log keyboard and detail (KAM-277, 270, 271)", () => {
     expect(screen.queryByTestId("run-log-tab-input")).toBeNull();
     fireEvent.click(screen.getByTestId("run-log-tab-output"));
     const out = screen.getByTestId("run-log-output");
-    expect(within(out).getByText("View as JSON")).toBeTruthy();
-    fireEvent.click(within(out).getByText("View as JSON"));
+    expect(within(out).getByRole("button", { name: "JSON" })).toBeTruthy();
+    fireEvent.click(within(out).getByRole("button", { name: "JSON" }));
     expect(out.querySelector("pre")).not.toBeNull();
   });
 });

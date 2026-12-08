@@ -46,19 +46,16 @@ for (const size of [
   test.describe(`${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
 
-    test("the assistant's button is off and says why, in words that name no variable", async ({
+    test("the step rail carries no assistant controls while the assistant is off", async ({
       page,
     }) => {
       await page.goto(URL);
-      const button = page.getByRole("button", { name: /Build with the assistant|^Assistant$/ });
-      await expect(button.first()).toBeDisabled({ timeout: 20000 });
-      await expect(button.first()).toHaveAttribute("title", /local model isn't running/);
-      // Opened up, the rail says it in the open too.
-      const rail = page.getByTestId("assistant-off");
-      if (await rail.count()) {
-        await expect(rail).toContainText("local model isn't running");
-        await expect(rail).not.toContainText(/[A-Z]{3,}_[A-Z_]+/);
-      }
+      await expect(page.getByTestId("run-button")).toBeVisible({ timeout: 20000 });
+      // A button that cannot be used, and a sentence about why, on every screen was noise (UX baseline 2026-12-08).
+      await expect(
+        page.getByRole("button", { name: /Build with the assistant|^Assistant$/ }),
+      ).toHaveCount(0);
+      await expect(page.getByTestId("assistant-off")).toHaveCount(0);
     });
   });
 }

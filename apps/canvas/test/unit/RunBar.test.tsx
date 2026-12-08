@@ -150,18 +150,18 @@ describe("run bar", () => {
 });
 
 describe("top bar views (KAM-246)", () => {
-  it("switches between the Editor and the two panels you read results in", async () => {
+  it("switches between Design and Test Run; Check setup is in the menu", async () => {
     await open(full);
     const bar = screen.getByRole("banner");
     const views = within(bar).getByRole("group", { name: "View" });
-    const editor = within(views).getByRole("button", { name: "Editor" });
+    const editor = within(views).getByRole("button", { name: "Design" });
     const run = within(views).getByRole("button", { name: "Test Run" });
-    const checks = within(views).getByRole("button", { name: "Check setup" });
+    expect(within(views).queryByRole("button", { name: "Check setup" })).toBeNull();
     expect(editor.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(run);
     expect(run.getAttribute("aria-pressed")).toBe("true");
     expect(editor.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(checks);
+    chooseFromMenu("Check setup");
     expect(screen.getAllByRole("region", { name: "Check setup" }).length).toBeGreaterThan(0);
     expect(run.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(editor);
@@ -261,8 +261,15 @@ describe("actions", () => {
     expect(by("run")).toEqual(["run"]);
     expect(by("yaml")).toEqual(["yaml"]);
     expect(by("status")).toEqual(["vars", "secrets", "guardrails", "trigger"]);
-    expect(by("topbar")).toEqual(["checks"]);
-    expect(by("menu")).toEqual(["add-step", "add-tool", "edit-steps", "import", "export"]);
+    expect(by("topbar")).toEqual([]);
+    expect(by("menu")).toEqual([
+      "checks",
+      "add-step",
+      "add-tool",
+      "edit-steps",
+      "import",
+      "export",
+    ]);
   });
 
   it("offers only what needs no spec while the workflow is being started", () => {

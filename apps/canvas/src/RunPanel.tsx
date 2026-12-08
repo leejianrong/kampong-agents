@@ -79,9 +79,7 @@ export function RunPanel({ session }: RunPanelProps) {
         {declaredVars.length > 0 && (
           <fieldset className="md3-run-vars" data-testid="run-vars">
             <legend className="md3-label-large">Vars</legend>
-            <p className="md3-body-small md3-run-mode-note">
-              Values for this run only. The spec keeps its defaults.
-            </p>
+            <p className="md3-body-small md3-run-mode-note">For this run only.</p>
             {declaredVars.map((v) => (
               <label key={v.name} className="md3-field">
                 <span className="md3-field__label md3-label-large">

@@ -1,0 +1,7 @@
+{
+  "title": "Umbrella check",
+  "summary": "Is it going to rain today? Get told whether to bring an umbrella.",
+  "description": "Looks up today's weather and tells you whether to bring an umbrella. No account, no key.",
+  "level": "basic",
+  "needs": "nothing"
+}

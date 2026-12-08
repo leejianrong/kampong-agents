@@ -23,8 +23,6 @@ export interface NodePaletteProps {
   startOpen?: boolean;
 }
 
-const NARROW = 1100;
-
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return (
@@ -45,7 +43,7 @@ export function NodePalette({
   assistantOff,
   startOpen = false,
 }: NodePaletteProps) {
-  const [open, setOpen] = useState(() => startOpen || window.innerWidth >= NARROW);
+  const [open, setOpen] = useState(() => startOpen);
   const search = useRef<HTMLInputElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const focusSearch = useRef(false);
@@ -85,7 +83,7 @@ export function NodePalette({
         >
           Steps
         </button>
-        {onOpenAssistant && (
+        {onOpenAssistant && assistantOff === undefined && (
           <button
             type="button"
             className="md3-button md3-button-tonal md3-palette__open"
@@ -124,7 +122,7 @@ export function NodePalette({
           Hide
         </button>
       </div>
-      {onOpenAssistant && (
+      {onOpenAssistant && assistantOff === undefined && (
         <button
           type="button"
           className="md3-button md3-button-tonal"
@@ -135,11 +133,6 @@ export function NodePalette({
         >
           Build with the assistant
         </button>
-      )}
-      {onOpenAssistant && assistantOff !== undefined && (
-        <p className="kg-small md3-palette__off" data-testid="assistant-off">
-          {assistantOff}
-        </p>
       )}
       <StepPicker
         ref={search}
@@ -160,8 +153,7 @@ export function NodePalette({
         </button>
       )}
       <p className="md3-body-small md3-field__hint">
-        A step is added at the end of the workflow; you choose its place on the next screen. To add
-        one between two steps, use the + on the line between them.
+        Goes at the end. To add one between two steps, use the + on the line.
       </p>
     </aside>
   );

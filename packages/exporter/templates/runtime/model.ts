@@ -439,6 +439,15 @@ export interface CreateMastraModelClientOptions {
   baseUrlOverride?: string;
 }
 
+/** Does any step of the workflow (a loop body or a branch arm included) ask the model: an `action` step? */
+function workflowAsksModel(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(workflowAsksModel);
+  if (typeof node !== "object" || node === null) return false;
+  const o = node as Record<string, unknown>;
+  if (typeof o.step === "string" && typeof o.action === "string") return true;
+  return Object.values(o).some(workflowAsksModel);
+}
+
 /**
  * Builds a real Mastra `Agent` from the spec's role/goal/model and wraps it
  * behind `ModelClient`. Throws synchronously -- before any network call is
@@ -453,6 +462,16 @@ export function createMastraModelClient(
   options: CreateMastraModelClientOptions = {},
 ): ModelClient {
   const modelConfig = spec.agent.model;
+  if (!modelConfig && !workflowAsksModel(spec.agent.workflow)) {
+    // A workflow with no action step never calls a model, so it needs no key and no provider (ADR-0068: the
+    // basic starters). A call that does get made fails loudly rather than quietly.
+    const refuse = async (): Promise<never> => {
+      throw new Error(
+        `Agent "${spec.agent.id}" has no \`agent.model\` configured but a step asked the model.`,
+      );
+    };
+    return { generateText: refuse, generateStructured: refuse };
+  }
   if (!modelConfig) {
     throw new Error(
       `Agent "${spec.agent.id}" has no \`agent.model\` configured; add a provider/name/api_key before running it.`,

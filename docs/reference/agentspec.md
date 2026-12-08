@@ -539,9 +539,9 @@ step and the tools it calls get one. A line's accessible name uses the steps' na
 #### The top bar and the status bar
 
 The canvas has a **top bar** with the workflow's name (and **← Specs** in hosted mode), whether it is **Saved**
-(or "Saves paused" while the YAML has an error, or "Not saved yet" until a file exists), **Test Run** (shows the details of the run), **Check setup**, the `</>` button for the YAML drawer
+(or "Saves paused" while the YAML has an error, or "Not saved yet" until a file exists), a **Design | Test Run** switch (Test Run holds the input and vars for a run), the `</>` button for the YAML drawer
 and a **⋮** menu. The menu holds what is not used on every edit: **Add step**, **Add tool**, **Edit steps** (the
-list for renaming, reordering and deleting steps and tools), **Search commands**, **Show tour**, **Import YAML** and
+list for renaming, reordering and deleting steps and tools), **Check setup**, **Search commands**, **Show tour**, **Import YAML** and
 **Export YAML**. A step is also
 added from the palette on the left or the + on a line, and **+ Tool** under the palette adds a tool. The **status
 bar** along the bottom holds the workflow's settings, each opening its panel: **Vars**, **Secrets** (with the
