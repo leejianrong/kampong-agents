@@ -844,6 +844,34 @@
               "minLength": 1,
               "maxLength": 80
             },
+            "type": {
+              "type": "string",
+              "const": "show"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "level": {
+              "type": "string",
+              "enum": ["info", "success", "warning"]
+            }
+          },
+          "required": ["step", "type", "text"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "step": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
             "action": {
               "type": "string",
               "minLength": 1
@@ -1147,6 +1175,34 @@
                           }
                         },
                         "required": ["step", "type", "once"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "step": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "type": {
+                            "type": "string",
+                            "const": "show"
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "level": {
+                            "type": "string",
+                            "enum": ["info", "success", "warning"]
+                          }
+                        },
+                        "required": ["step", "type", "text"],
                         "additionalProperties": false
                       },
                       {

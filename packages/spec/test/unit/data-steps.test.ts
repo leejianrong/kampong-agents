@@ -214,3 +214,27 @@ describe("dedupe", () => {
     expect(errors[0]!.line).toBe(13);
   });
 });
+
+describe("show step (ADR-0067)", () => {
+  const show = (version: string, extra = "") =>
+    specWith(
+      version,
+      `    - step: tell\n      type: show\n      text: "Bring an umbrella"\n${extra}`,
+    );
+
+  it("is valid in 1.1, with and without a level", () => {
+    expect(errorsOf(show("1.1"))).toEqual([]);
+    expect(errorsOf(show("1.1", "      level: warning\n"))).toEqual([]);
+  });
+
+  it("needs version 1.1", () => {
+    expect(errorsOf(show("1.0")).map((e) => e.message)).toContain('show needs version "1.1"');
+  });
+
+  it("refuses an unknown level and empty text", () => {
+    expect(errorsOf(show("1.1", "      level: loud\n")).length).toBeGreaterThan(0);
+    expect(
+      errorsOf(specWith("1.1", `    - step: tell\n      type: show\n      text: ""\n`)).length,
+    ).toBeGreaterThan(0);
+  });
+});

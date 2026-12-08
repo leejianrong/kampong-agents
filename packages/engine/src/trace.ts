@@ -22,6 +22,7 @@ export type SpanKind =
   | "transform"
   | "validate"
   | "dedupe"
+  | "show"
   | "foreach"
   | "branch"
   | "stop"
@@ -79,7 +80,15 @@ export interface TraceRecorderOptions {
 }
 
 const TOOL_ACTIONS = new Set(["http_request", "component", "slack_post_message", "gmail_send"]);
-const SPECIAL_TYPES = new Set(["condition", "approval", "transform", "validate", "dedupe", "tool"]);
+const SPECIAL_TYPES = new Set([
+  "condition",
+  "approval",
+  "transform",
+  "validate",
+  "dedupe",
+  "show",
+  "tool",
+]);
 
 /** What kind of span a workflow step makes. */
 export function stepKind(step: WorkflowStep | undefined): SpanKind {

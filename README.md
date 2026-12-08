@@ -25,7 +25,7 @@ flowchart LR
 
 - **Agent workflows** with tools, guardrails and human approval (Slack or terminal). One agent per spec today.
 - **Unattended pipelines:** a `schedule`, `poll` or authenticated `webhook` trigger, `foreach` loops that survive
-  bad items, `branch`/`stop`, `transform`/`validate`/`dedupe` data steps, structured model output.
+  bad items, `branch`/`stop`, `transform`/`validate`/`dedupe`/`show` data steps, structured model output.
 - **First-party connectors** for Slack, Gmail, GitHub, Supabase and Alpha Vantage, and a pinned,
   digest-checked component model for your own.
 - **Templates to start from:** `market-etl`, a scheduled price pipeline that runs offline on recorded fixtures, and

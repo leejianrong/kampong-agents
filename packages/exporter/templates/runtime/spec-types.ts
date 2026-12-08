@@ -259,6 +259,14 @@ export type BodyStep =
       step: string;
       /** A plain-words name for the step (KAM-290); the engine ignores it. */
       title?: string;
+      type: "show";
+      text: string;
+      level?: "info" | "success" | "warning";
+    }
+  | {
+      step: string;
+      /** A plain-words name for the step (KAM-290); the engine ignores it. */
+      title?: string;
       action: string;
       inputs?: string[];
       query?: string;

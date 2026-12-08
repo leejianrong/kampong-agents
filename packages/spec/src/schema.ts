@@ -262,6 +262,15 @@ const baseWorkflowSteps = [
     type: z.literal("dedupe"),
     once: z.object({ key: z.string().min(1), ttl: z.string().min(1) }),
   }),
+  // ADR-0067: `show` puts a message in front of the person who ran the workflow. `text` is a template over the
+  // same data a `validate` message reads. Nothing is sent anywhere; the message is the step's output.
+  z.object({
+    step: z.string().min(1),
+    title: stepTitle,
+    type: z.literal("show"),
+    text: z.string().min(1),
+    level: z.enum(["info", "success", "warning"]).optional(),
+  }),
   z.object({
     step: z.string().min(1),
     title: stepTitle,
@@ -811,7 +820,10 @@ export const agentSpecSchema = z
       if ("foreach" in step || "branch" in step || "stop" in step) return;
       if (
         "type" in step &&
-        (step.type === "transform" || step.type === "validate" || step.type === "dedupe")
+        (step.type === "transform" ||
+          step.type === "validate" ||
+          step.type === "dedupe" ||
+          step.type === "show")
       ) {
         const at = stepAt;
         if (spec.version !== "1.1") {
@@ -847,6 +859,8 @@ export const agentSpecSchema = z
               path: [...at, "on_fail"],
             });
           }
+        } else if (step.type === "show") {
+          // `text` and `level` carry no cross-field rule; the version check above is the only one.
         } else {
           const ttl = parseEvery(step.once.ttl);
           if (!ttl.ok) {
