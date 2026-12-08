@@ -52,7 +52,7 @@ for (const size of [
   test.describe(`${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
 
-    test("the empty state lists the templates as business jobs, with chips and the offline badge", async ({
+    test("the empty state lists the templates as business jobs, with a level and the offline badge", async ({
       page,
     }) => {
       await page.goto(URL);
@@ -60,14 +60,14 @@ for (const size of [
       await expect(gallery).toBeVisible();
       const etl = page.getByTestId("template-market-etl");
       await expect(etl).toContainText("Daily stock price tracker");
-      await expect(etl).toContainText("Foreach");
+      await expect(etl).toContainText("Intermediate");
       await expect(page.getByTestId("template-market-etl-offline")).toHaveText("Runs offline");
       await expect(page.getByTestId("template-support-triage")).toContainText(
         "Support inbox assistant",
       );
       const triage = page.getByTestId("template-webhook-triage");
       await expect(triage).toContainText("Alert triage with Slack approval");
-      await expect(triage).toContainText("Approval");
+      await expect(triage).toContainText("Advanced");
       await expect(page.getByTestId("template-webhook-triage-offline")).toHaveText("Runs offline");
       // The primary action stays reachable without scrolling past the gallery.
       await expect(page.getByTestId("start-blank")).toBeInViewport();

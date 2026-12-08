@@ -63,6 +63,8 @@ test.describe("1440x900", () => {
     await expect(page.getByTestId("run-timeline")).toBeVisible();
     expect((await box(page.locator(".md3-runlog__body"))).height).toBe(steps);
 
+    // The palette starts closed (UX baseline 2026-12-08); open it to check its rows.
+    await page.getByRole("button", { name: "Steps", exact: true }).click();
     const items = page.locator(".md3-palette:not(.md3-palette--collapsed) > *");
     const boxes = [];
     for (let i = 0; i < (await items.count()); i++) {
@@ -87,7 +89,10 @@ test.describe("900x700", () => {
     await expect(page.getByTestId("run-timeline")).toBeVisible();
     const first = await box(page.getByLabel(/^Trigger, /).first());
     for (const name of ["Steps", "Assistant"]) {
-      const button = await box(page.locator(".md3-palette--collapsed").getByText(name).first());
+      const target = page.locator(".md3-palette--collapsed").getByText(name).first();
+      // The Assistant button is not drawn while the assistant is off (UX baseline 2026-12-08).
+      if ((await target.count()) === 0 && name === "Assistant") continue;
+      const button = await box(target);
       expect(overlap(button, first), `${name} over the first card`).toBe(false);
     }
   });

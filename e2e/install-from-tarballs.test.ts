@@ -63,7 +63,10 @@ describe("kampong installed from tarballs, in a folder with no clone of the repo
     const templates = JSON.parse(kampong("templates", "--json")) as { name: string }[];
     expect(templates.map((t) => t.name).sort()).toEqual([
       "market-etl",
+      "route-message",
       "support-triage",
+      "tidy-note",
+      "umbrella-check",
       "webhook-triage",
     ]);
   });
