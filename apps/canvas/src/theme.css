@@ -4658,3 +4658,10 @@ select.md3-text-field {
   grid-column: 2;
   grid-row: 3;
 }
+
+/* Finding 5: with Input, Parameters and Output side by side the inspector has the screen; the log keeps its header. */
+.md3-app:has(.md3-inspector-tabs[data-expanded="true"]) .md3-runlog__body {
+  height: 0;
+  overflow: hidden;
+  border-top: none;
+}

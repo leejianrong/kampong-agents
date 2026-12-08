@@ -23,4 +23,18 @@ describe("TopBar Runs view", () => {
     fireEvent.click(button);
     expect(onRuns).toHaveBeenCalled();
   });
+
+  it("draws Evals only when the app offers it", () => {
+    const { rerender } = render(<TopBar name="x" saveState="saved" actions={[run]} />);
+    expect(screen.queryByTestId("view-evals")).toBeNull();
+    rerender(
+      <TopBar
+        name="x"
+        saveState="saved"
+        actions={[run]}
+        evals={{ active: false, onOpen: () => {} }}
+      />,
+    );
+    expect(screen.getByTestId("view-evals").textContent).toBe("Evals");
+  });
 });
