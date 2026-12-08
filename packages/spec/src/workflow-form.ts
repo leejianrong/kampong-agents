@@ -72,6 +72,14 @@ export interface WorkflowValidateStepFormInput {
   message?: string;
 }
 
+// ADR-0067 (version 1.1): a `show` step, a message for the person who ran the workflow.
+export interface WorkflowShowStepFormInput {
+  kind: "show";
+  step: string;
+  text: string;
+  level?: "info" | "success" | "warning";
+}
+
 export interface WorkflowDedupeStepFormInput {
   kind: "dedupe";
   step: string;
@@ -129,7 +137,8 @@ export type WorkflowStepFormInput =
   | WorkflowApprovalStepFormInput
   | WorkflowTransformStepFormInput
   | WorkflowValidateStepFormInput
-  | WorkflowDedupeStepFormInput;
+  | WorkflowDedupeStepFormInput
+  | WorkflowShowStepFormInput;
 
 function parseSetLines(text: string): { set: Record<string, string>; errors: string[] } {
   const set: Record<string, string> = {};
@@ -264,6 +273,13 @@ export function buildWorkflowStepFromForm(input: WorkflowStepFormInput): Workflo
       assert: input.assert,
       ...(input.onFail && { on_fail: input.onFail }),
       ...(input.message && { message: input.message }),
+    };
+  } else if (input.kind === "show") {
+    candidate = {
+      step: input.step,
+      type: "show" as const,
+      text: input.text,
+      ...(input.level && input.level !== "info" && { level: input.level }),
     };
   } else if (input.kind === "dedupe") {
     candidate = {

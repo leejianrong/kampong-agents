@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=../../../spec/schemas/agent-spec.v1.0.schema.json
+#
+# route-message: a model sorts a message, and a branch tells you what to do about it. Replay uses a recorded
+# answer, so it works with no key.
+#
+#   kampong run agent.yaml --input "" --tools replay --model replay --fixtures fixtures
+#
+version: "1.1"
+vars:
+  message:
+    type: string
+    default: "Hi, my order arrived with a cracked screen and I would like my money back, please."
+    description: "The message to sort"
+agent:
+  id: route-message
+  name: "Route a message"
+  role: "Front desk"
+  goal: "Decide who should handle a customer message."
+  model:
+    provider: openrouter
+    name: anthropic/claude-sonnet-4.5
+    api_key: ${OPENROUTER_API_KEY}
+  workflow:
+    - step: sort
+      title: "Ask the model what it is about"
+      action: sort_message
+      instructions: |-
+        You sort customer messages. Answer with exactly one category.
+      query: |-
+        Which category fits this message: refund, question or other? Message: {{ vars.message }}
+      output_schema:
+        type: object
+        required: [category]
+        properties:
+          category:
+            type: string
+            enum: [refund, question, other]
+    - step: route
+      title: "What kind is it?"
+      branch:
+        switch: "sort.category"
+        cases:
+          refund:
+            - step: to_billing
+              title: "Send to billing"
+              type: show
+              level: warning
+              text: "This is a refund request. Send it to billing."
+          question:
+            - step: to_support
+              title: "Send to support"
+              type: show
+              level: info
+              text: "This is a question. Send it to support."
+        default:
+          - step: to_inbox
+            title: "Leave in the inbox"
+            type: show
+            level: info
+            text: "Nothing to do. Leave it in the inbox."

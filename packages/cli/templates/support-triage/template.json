@@ -1,4 +1,7 @@
 {
   "title": "Support inbox assistant",
-  "description": "Reads the next unread customer email, writes a reply from your own help notes, and saves it as a Gmail draft. When it is not sure, it asks you in Slack first. Nothing is ever sent for you. It starts with recorded data, so you can try it without any account or key."
+  "summary": "Draft a reply to the next customer email, and ask first when unsure.",
+  "description": "Reads the next unread customer email, writes a reply from your own help notes, and saves it as a Gmail draft. When it is not sure, it asks you in Slack first. Nothing is ever sent for you. It starts with recorded data, so you can try it without any account or key.",
+  "level": "intermediate",
+  "needs": "Gmail, Slack and a model"
 }

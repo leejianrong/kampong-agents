@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=../../../spec/schemas/agent-spec.v1.0.schema.json
+#
+# umbrella-check: the smallest useful workflow. It asks a free weather service (Open-Meteo, no account, no key)
+# for today's chance of rain, decides, and tells you. No model is involved.
+#
+#   kampong run agent.yaml --input "" --tools replay --fixtures fixtures
+#
+version: "1.1"
+vars:
+  city:
+    type: string
+    default: London
+    description: "Only used in the message"
+  latitude:
+    type: number
+    default: 51.51
+    description: "Where to look up the weather"
+  longitude:
+    type: number
+    default: -0.13
+    description: "Where to look up the weather"
+  threshold:
+    type: number
+    default: 40
+    description: "Bring an umbrella when the chance of rain is at least this many percent"
+agent:
+  id: umbrella-check
+  name: "Umbrella check"
+  role: "Weather watcher"
+  goal: "Tell me whether to bring an umbrella today."
+  tools:
+    - name: forecast
+      action: http_request
+      method: GET
+      url: "https://api.open-meteo.com/v1/forecast"
+      query:
+        latitude: "{{ vars.latitude }}"
+        longitude: "{{ vars.longitude }}"
+        daily: precipitation_probability_max
+        forecast_days: "1"
+      response:
+        mode: json
+  workflow:
+    - step: weather
+      title: "Look up today's weather"
+      type: tool
+      tool: forecast
+    - step: chance
+      title: "Chance of rain"
+      type: transform
+      set:
+        percent: "weather.daily.precipitation_probability_max[0]"
+    - step: rain
+      title: "Is rain likely?"
+      branch:
+        if: "chance.percent >= vars.threshold"
+        then:
+          - step: umbrella
+            title: "Tell me to bring one"
+            type: show
+            level: warning
+            text: "Bring an umbrella: {{ chance.percent }}% chance of rain in {{ vars.city }} today."
+        else:
+          - step: dry
+            title: "Tell me I'm fine"
+            type: show
+            level: success
+            text: "No umbrella needed: only a {{ chance.percent }}% chance of rain in {{ vars.city }} today."

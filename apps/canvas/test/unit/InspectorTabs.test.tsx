@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { InspectorTabs, NO_RUN_YET } from "../../src/InspectorTabs.js";
+import { InspectorRunContext } from "../../src/InspectorRunContext.js";
 
 // KAM-212: the shell every node form sits in. ARIA tabs pattern, nothing invented on Output and Test.
 
@@ -70,5 +71,37 @@ describe("InspectorTabs", () => {
     render(<InspectorTabs setup={<p>s</p>} />);
     fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
     expect(screen.getByTestId("no-settings")).toBeTruthy();
+  });
+});
+
+describe("InspectorTabs: Output shows the run on screen", () => {
+  afterEach(cleanup);
+  const open = (info: unknown) => {
+    render(
+      <InspectorRunContext.Provider value={info as never}>
+        <InspectorTabs setup={<p>s</p>} />
+      </InspectorRunContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Output" }));
+  };
+
+  it("shows the step's output in the data viewer once it has run", () => {
+    open({ status: "passed", output: { message: "Bring an umbrella", level: "warning" } });
+    const out = screen.getByTestId("inspector-output");
+    expect(out.textContent).toContain("Bring an umbrella");
+    expect(
+      within(screen.getByRole("tabpanel", { name: "Output" })).queryByTestId("run-placeholder"),
+    ).toBeNull();
+  });
+
+  it("says why a step failed instead of showing output", () => {
+    open({ status: "failed", message: "Usage limit reached" });
+    expect(screen.getByTestId("inspector-output-error").textContent).toContain("Usage limit");
+  });
+
+  it("keeps the placeholder when the step has not run", () => {
+    open({ status: "skipped" });
+    const panel = screen.getByRole("tabpanel", { name: "Output" });
+    expect(within(panel).getByTestId("run-placeholder").textContent).toContain(NO_RUN_YET);
   });
 });

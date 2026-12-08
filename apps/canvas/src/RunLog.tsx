@@ -5,6 +5,7 @@ import type { RunSession } from "./runSession.js";
 import { STATUS_ICON, STATUS_LABEL } from "./runStatus.js";
 import { useRunTracker } from "./runTracker.js";
 import { RunTimeline, useRunTrace } from "./RunTimeline.js";
+import { runMessages } from "./runMessages.js";
 import { outcomeOf } from "./runOutcome.js";
 import { summarizeRun } from "./runSummary.js";
 import { DataFields, isEmptyData } from "./DataFields.js";
@@ -18,7 +19,7 @@ import { PanelResizer, useRunLogHeight } from "./PanelResizer.js";
 // canvas picks its row. Nothing here edits data or re-runs a step.
 
 type Tab = "input" | "output" | "error";
-type View = "steps" | "timeline";
+type View = "steps" | "timeline" | "messages";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "input", label: "Input" },
@@ -65,6 +66,13 @@ export function RunLog({
     return (name: string) => byName.get(name);
   }, [record?.tracker.state?.finalOutput]);
   const [view, setView] = useState<View>("steps");
+  // ADR-0067: what the workflow's show steps said. When a run has some, the log opens on them.
+  const messages = useMemo(() => runMessages(record?.tracker), [record?.tracker]);
+  const hasMessages = messages.length > 0;
+  useEffect(() => {
+    if (hasMessages) setView("messages");
+    else setView((v) => (v === "messages" ? "steps" : v));
+  }, [record?.id, hasMessages]);
   // KAM-269: a loop's items sit under its row, closed unless one of them failed (or is the row on show).
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
@@ -208,13 +216,15 @@ export function RunLog({
         >
           <span aria-hidden="true">{summary.icon}</span> {summary.label}
         </span>
-        {session.fetchTrace && (
+        {(session.fetchTrace || hasMessages) && (
           <div
             className="md3-runlog__views"
             role="tablist"
             aria-label="Run log view"
             onKeyDown={tabListKeys(
-              ["steps", "timeline"] as const,
+              (hasMessages
+                ? (["messages", "steps", "timeline"] as const)
+                : (["steps", "timeline"] as const)) as readonly View[],
               view,
               (id) => {
                 setView(id);
@@ -225,9 +235,10 @@ export function RunLog({
           >
             {(
               [
+                ...(hasMessages ? ([["messages", `Messages (${messages.length})`]] as const) : []),
                 ["steps", "Steps"],
-                ["timeline", "Timeline"],
-              ] as const
+                ...(session.fetchTrace ? ([["timeline", "Timeline"]] as const) : []),
+              ] as readonly (readonly [View, string])[]
             ).map(([id, label]) => (
               <button
                 key={id}
@@ -287,12 +298,31 @@ export function RunLog({
           ref={bodyEl}
           className="md3-runlog__body"
           data-view={view}
-          {...(session.fetchTrace && {
+          {...((session.fetchTrace || hasMessages) && {
             role: "tabpanel",
             "aria-labelledby": `run-log-view-tab-${view}`,
           })}
         >
-          {view === "timeline" ? (
+          {view === "messages" ? (
+            <ul className="md3-runlog__messages" aria-label="Messages from this run">
+              {messages.map((m) => (
+                <li
+                  key={m.name}
+                  className={`md3-runlog__message md3-runlog__message--${m.level}`}
+                  data-testid="run-message"
+                >
+                  <span className="md3-runlog__message-level">
+                    {m.level === "warning"
+                      ? "Heads up"
+                      : m.level === "success"
+                        ? "Good news"
+                        : "Note"}
+                  </span>
+                  <span className="md3-runlog__message-text">{m.message}</span>
+                </li>
+              ))}
+            </ul>
+          ) : view === "timeline" ? (
             <RunTimeline
               trace={trace}
               loaded={loaded}

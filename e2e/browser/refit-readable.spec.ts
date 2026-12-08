@@ -47,5 +47,7 @@ test("opening the run log keeps the cards readable on a long workflow", async ({
   await page.getByTestId("run-button").click();
   await expect(page.getByTestId("run-log")).toBeVisible({ timeout: 20000 });
   await page.waitForTimeout(500);
-  expect((await card.boundingBox())!.width).toBeGreaterThan(110);
+  // With the step palette closed by default the canvas is wider, so the refit shows more steps, down to the
+  // readable floor (zoom 0.65, about 107px for a card). Below it, the cards would be too small to read.
+  expect((await card.boundingBox())!.width).toBeGreaterThan(105);
 });

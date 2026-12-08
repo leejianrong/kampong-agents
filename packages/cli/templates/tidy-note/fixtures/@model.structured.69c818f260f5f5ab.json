@@ -1,0 +1,12 @@
+{
+  "kind": "model",
+  "call": "structured",
+  "request": "{\"call\":\"structured\",\"instructions\":\"You tidy notes. Keep every fact. Do not invent anything that is not in the note.\",\"model\":null,\"prompt\":\"User input: \\nStep: tidy\\nAction: tidy_note\\nQuery: Tidy this note: call dentist tues 3pm?? also need to renew passport before march - forms in the blue folder. ask sam re: flights, maybe book thurs\\nRespond with only a JSON object that matches this JSON Schema:\\n{\\n  \\\"type\\\": \\\"object\\\",\\n  \\\"properties\\\": {\\n    \\\"title\\\": {\\n      \\\"type\\\": \\\"string\\\",\\n      \\\"description\\\": \\\"A short title, at most six words\\\"\\n    },\\n    \\\"summary\\\": {\\n      \\\"type\\\": \\\"string\\\",\\n      \\\"description\\\": \\\"One sentence\\\"\\n    },\\n    \\\"tags\\\": {\\n      \\\"type\\\": \\\"array\\\",\\n      \\\"description\\\": \\\"Up to three single-word tags\\\",\\n      \\\"items\\\": {\\n        \\\"type\\\": \\\"string\\\"\\n      }\\n    }\\n  },\\n  \\\"required\\\": [\\n    \\\"title\\\",\\n    \\\"summary\\\",\\n    \\\"tags\\\"\\n  ]\\n}\",\"temperature\":null}",
+  "outcome": {
+    "value": {
+      "title": "Dentist, passport and flights",
+      "summary": "Call the dentist Tuesday at 3pm, renew the passport before March (forms are in the blue folder), and ask Sam about flights, maybe booking Thursday.",
+      "tags": ["health", "travel", "admin"]
+    }
+  }
+}

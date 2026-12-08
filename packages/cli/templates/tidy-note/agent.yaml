@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../../spec/schemas/agent-spec.v1.0.schema.json
+#
+# tidy-note: one model step. It turns a messy note into a title, a one-line summary and tags, and shows them.
+# Replay uses a recorded answer, so it works with no key. To run it live, set the model below and its key.
+#
+#   kampong run agent.yaml --input "" --tools replay --model replay --fixtures fixtures
+#
+version: "1.1"
+vars:
+  note:
+    type: string
+    default: "call dentist tues 3pm?? also need to renew passport before march - forms in the blue folder. ask sam re: flights, maybe book thurs"
+    description: "The messy note to tidy up"
+agent:
+  id: tidy-note
+  name: "Tidy a note"
+  role: "Note taker"
+  goal: "Turn a messy note into something you can scan in a second."
+  model:
+    provider: openrouter
+    name: anthropic/claude-sonnet-4.5
+    api_key: ${OPENROUTER_API_KEY}
+  workflow:
+    - step: tidy
+      title: "Ask the model to tidy it"
+      action: tidy_note
+      instructions: |-
+        You tidy notes. Keep every fact. Do not invent anything that is not in the note.
+      query: |-
+        Tidy this note: {{ vars.note }}
+      output_schema:
+        type: object
+        required: [title, summary, tags]
+        properties:
+          title:
+            type: string
+            description: "A short title, at most six words"
+          summary:
+            type: string
+            description: "One sentence"
+          tags:
+            type: array
+            items:
+              type: string
+            description: "Up to three single-word tags"
+    - step: tell
+      title: "Show the result"
+      type: show
+      level: success
+      text: "{{ tidy.title }}: {{ tidy.summary }}"

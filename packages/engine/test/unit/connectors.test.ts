@@ -103,3 +103,18 @@ describe("callHttpTool with a connector", () => {
     await expect(callHttpTool(tool, {}, { env: {} })).rejects.toThrow(/SLACK_BOT_TOKEN/);
   });
 });
+
+describe("buildToolRequest: a value that is not text", () => {
+  it("sends a number or boolean from a resolved template as text in the query", () => {
+    const tool = {
+      name: "forecast",
+      action: "http_request",
+      method: "GET",
+      url: "https://example.test/f",
+      query: { latitude: 51.51, daily: true },
+    } as unknown as Tool;
+    expect(buildToolRequest(tool, {}, {}).url).toBe(
+      "https://example.test/f?latitude=51.51&daily=true",
+    );
+  });
+});

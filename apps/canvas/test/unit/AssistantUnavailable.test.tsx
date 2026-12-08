@@ -73,7 +73,7 @@ describe("the same status reads the same everywhere", () => {
     expect(note.textContent).toContain("OPENROUTER_API_KEY");
   });
 
-  it("agrees between the empty state and the step rail's buttons", () => {
+  it("says so once in the empty state, and leaves the step rail without assistant controls", () => {
     render(
       <EmptyState
         kind="new"
@@ -97,12 +97,9 @@ describe("the same status reads the same everywhere", () => {
         assistantOff={unavailableReason(OFF)!}
       />,
     );
-    const button = screen.getByRole("button", {
-      name: "Build with the assistant",
-    }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    expect(button.title).toBe("The assistant isn't set up yet.");
-    expect(screen.getByTestId("assistant-off").textContent).toContain("isn't set up yet");
+    // A button that cannot be used, and a sentence about why, on every screen was noise (UX baseline 2026-12-08).
+    expect(screen.queryByRole("button", { name: "Build with the assistant" })).toBeNull();
+    expect(screen.queryByTestId("assistant-off")).toBeNull();
   });
 
   it("leaves the button on when the assistant is available", () => {

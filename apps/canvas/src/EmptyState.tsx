@@ -44,10 +44,7 @@ export function EmptyState({
         {kind === "new" ? (
           <>
             <h2 className="md3-title-large">Start a new workflow</h2>
-            <p className="md3-body-medium">
-              Pick a template to see how it works, or start blank and add steps as you go. Nothing
-              is saved until you choose.
-            </p>
+            <p className="md3-body-medium">Pick a starter to see it work, or start blank.</p>
             <div className="md3-form-actions">
               <button
                 type="button"

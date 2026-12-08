@@ -351,9 +351,7 @@ describe("the inspector's step title (KAM-290)", () => {
   it("shows the step's title, and the id it keeps", () => {
     render(<NodeInspector {...props(parse(titled), "workflow:call")} />);
     expect(field().value).toBe("Look up the order");
-    expect(screen.getByTestId("step-title-field").textContent).toContain(
-      'The step\'s id stays "call"',
-    );
+    expect(screen.getByTestId("step-title-field").textContent).toContain("Id: call");
   });
 
   it("sets a title as one patch on the step, when the field is left", async () => {

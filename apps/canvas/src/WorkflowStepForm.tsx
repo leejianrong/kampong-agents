@@ -101,6 +101,8 @@ export function WorkflowStepForm({
   const [assertion, setAssertion] = useState("");
   const [onFail, setOnFail] = useState<"fail" | "skip">("fail");
   const [failMessage, setFailMessage] = useState("");
+  const [showText, setShowText] = useState("");
+  const [showLevel, setShowLevel] = useState<"info" | "success" | "warning">("info");
   const [dedupeKey, setDedupeKey] = useState("");
   const [dedupeTtl, setDedupeTtl] = useState("");
   // foreach (KAN-1858): the loop's list, variable, concurrency, error policy and a body of tool steps.
@@ -166,6 +168,13 @@ export function WorkflowStepForm({
         assert: assertion,
         onFail,
         message: failMessage.trim(),
+      });
+    } else if (kind === "show") {
+      result = buildWorkflowStepFromForm({
+        kind: "show",
+        step,
+        text: showText.trim(),
+        level: showLevel,
       });
     } else if (kind === "dedupe") {
       result = buildWorkflowStepFromForm({ kind: "dedupe", step, key: dedupeKey, ttl: dedupeTtl });
@@ -435,6 +444,33 @@ export function WorkflowStepForm({
               value={failMessage}
               onChange={(e) => setFailMessage(e.target.value)}
             />
+          </label>
+        </>
+      )}
+
+      {kind === "show" && (
+        <>
+          <label className="md3-field">
+            <span className="md3-field__label md3-label-large">Message</span>
+            <textarea
+              className="md3-text-field"
+              rows={2}
+              value={showText}
+              placeholder="Bring an umbrella: {{ weather.chance }}% chance of rain."
+              onChange={(e) => setShowText(e.target.value)}
+            />
+          </label>
+          <label className="md3-field">
+            <span className="md3-field__label md3-label-large">Kind of message</span>
+            <select
+              className="md3-text-field"
+              value={showLevel}
+              onChange={(e) => setShowLevel(e.target.value as "info" | "success" | "warning")}
+            >
+              <option value="info">Note</option>
+              <option value="success">Good news</option>
+              <option value="warning">Heads up</option>
+            </select>
           </label>
         </>
       )}

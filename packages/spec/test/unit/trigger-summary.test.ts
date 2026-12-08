@@ -17,9 +17,12 @@ describe("triggerSummary", () => {
     expect(triggerSummary({ type: "schedule", cron: "0 9 * * *" })).toBe(
       "Schedule: at 09:00 every day",
     );
-    // Too long for a card: it stays the cron.
     expect(triggerSummary({ type: "schedule", cron: "0 */6 * * *" })).toBe(
-      "Schedule: cron 0 */6 * * *",
+      "Schedule: every 6 hours",
+    );
+    // Too long for a card: it stays the cron.
+    expect(triggerSummary({ type: "schedule", cron: "30 */6 * * 1-5" })).toBe(
+      "Schedule: cron 30 */6 * * 1-5",
     );
     // A cron that does not read as words stays a cron.
     expect(triggerSummary({ type: "schedule", cron: "0 9 1,15 * *" })).toBe(

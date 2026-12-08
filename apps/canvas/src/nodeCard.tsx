@@ -21,6 +21,7 @@ export type IconName =
   | "branch"
   | "stop"
   | "person"
+  | "message"
   | "sliders"
   | "split";
 
@@ -196,6 +197,14 @@ function idCardInfo(node: SpecNode): CardInfo {
         summary: validateSummary(node),
         icon: "shield",
       };
+    case "show":
+      return {
+        category: "data",
+        kind: "Show",
+        name: step,
+        summary: typeof d.text === "string" ? clip(d.text) : "shows a message",
+        icon: "message",
+      };
     case "dedupe":
       return {
         category: "data",
@@ -259,6 +268,7 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   stop: <rect x="6" y="6" width="12" height="12" rx="2" />,
+  message: <path d="M4 5h16v11H9l-5 4z" />,
   person: (
     <>
       <circle cx="9" cy="8" r="3" />
@@ -282,6 +292,7 @@ export function NodeCard({
   node,
   brand,
   reason,
+  shown,
   isNew,
   mark,
 }: {
@@ -289,6 +300,8 @@ export function NodeCard({
   brand?: Brand | undefined;
   /** Why the step failed in the run on screen (KAM-242): takes the place of the summary, in the error colour. */
   reason?: string | undefined;
+  /** What this show step said in the run on screen (ADR-0067): takes the place of the summary. */
+  shown?: { message: string; level: "info" | "success" | "warning" } | undefined;
   /** The assistant's last Apply added this step (KAM-250). */
   isNew?: boolean | undefined;
   /** What the plan on show would do to this step (KAM-206): a word as well as a colour. */
@@ -340,7 +353,16 @@ export function NodeCard({
             {reason}
           </div>
         )}
-        {reason === undefined && info.summary !== "" && (
+        {reason === undefined && shown !== undefined && (
+          <div
+            className={`kg-card__shown kg-card__shown--${shown.level}`}
+            title={shown.message}
+            data-testid="card-shown-message"
+          >
+            {shown.message}
+          </div>
+        )}
+        {reason === undefined && shown === undefined && info.summary !== "" && (
           <div
             className={`kg-card__summary md3-node__meta${info.code ? " kg-card__chip" : ""}`}
             title={info.summary}

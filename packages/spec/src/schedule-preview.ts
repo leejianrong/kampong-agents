@@ -61,6 +61,13 @@ export function describeCron(fields: CronFields): string | undefined {
   if (minutes.length === 1 && hours.length === 1) {
     return `at ${two(hours[0]!)}:${two(minutes[0]!)}${days || " every day"}`;
   }
+  if (minutes.length === 1 && hours.length > 1) {
+    const step = hours[1]! - hours[0]!;
+    if (hours[0] === 0 && hours.every((h, i) => h === i * step) && 24 % step === 0) {
+      const when = minutes[0] === 0 ? "" : ` at minute ${minutes[0]}`;
+      return `every ${step} hours${when}${days}`;
+    }
+  }
   if (minutes.length === 1 && hours.length <= 6) {
     return `at ${hours.map((h) => `${two(h)}:${two(minutes[0]!)}`).join(", ")}${days || " every day"}`;
   }

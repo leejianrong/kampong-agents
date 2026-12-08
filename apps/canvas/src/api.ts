@@ -297,7 +297,13 @@ export interface TemplateSummary {
   name: string;
   title: string;
   description: string;
-  /** The kinds of step it uses, for the chips. */
+  /** One line for the picker. */
+  summary?: string;
+  /** basic, intermediate or advanced (ADR-0068). */
+  level?: "basic" | "intermediate" | "advanced";
+  /** What it needs to run live, in words. */
+  needs?: string;
+  /** The kinds of step it uses. */
   stepKinds: string[];
   /** Ships recorded data, so it runs with no key. */
   runsOffline: boolean;
@@ -341,6 +347,7 @@ export type SpanKind =
   | "transform"
   | "validate"
   | "dedupe"
+  | "show"
   | "foreach"
   | "branch"
   | "stop"

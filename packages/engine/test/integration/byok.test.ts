@@ -86,6 +86,21 @@ describe("createMastraModelClient (BYOK resolution)", () => {
       /no `agent.model` configured/,
     );
   });
+
+  it("needs no model when no step asks one, and refuses if one is asked anyway", async () => {
+    const toolOnly = {
+      ...SPEC,
+      agent: {
+        ...SPEC.agent,
+        model: undefined,
+        workflow: [{ step: "tell", type: "show", text: "hi" }],
+      },
+    } as unknown as AgentSpec;
+    const client = createMastraModelClient(toolOnly, process.env);
+    await expect(client.generateText({ prompt: "x" } as never)).rejects.toThrow(
+      /no `agent.model` configured/,
+    );
+  });
 });
 
 // KAN-1230 (ADR-0016): the hosted-mode key/base-URL seam. `packages/server`

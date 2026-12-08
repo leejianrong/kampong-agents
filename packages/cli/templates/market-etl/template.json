@@ -1,4 +1,7 @@
 {
   "title": "Daily stock price tracker",
-  "description": "Every day, looks up the latest closing price for each stock on your list, saves it to your database, and posts a short Slack message when one moves a lot. It starts with recorded data, so you can try it without any account or key."
+  "summary": "Track daily stock prices and get a Slack message when one moves a lot.",
+  "description": "Every day, looks up the latest closing price for each stock on your list, saves it to your database, and posts a short Slack message when one moves a lot. It starts with recorded data, so you can try it without any account or key.",
+  "level": "intermediate",
+  "needs": "Alpha Vantage, Supabase and Slack accounts, and a model"
 }

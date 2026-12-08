@@ -10,6 +10,9 @@ const MENU: Record<string, string> = {
   "Import YAML": "Import YAML",
   "Export YAML": "Export YAML",
   Usage: "Usage",
+  // Check setup left the view switch for the menu: it is a diagnostic, not a place you work (UX baseline 2026-12-08).
+  Checks: "Check setup",
+  "Check setup": "Check setup",
 };
 
 const STATUS: Record<string, RegExp> = {
@@ -32,14 +35,6 @@ export async function openPanel(page: Page, name: string): Promise<void> {
   const status = STATUS[name];
   if (status) {
     await page.getByRole("contentinfo").getByRole("button", { name: status }).click();
-    return;
-  }
-  // KAM-286: Checks is one entry point, in the top bar, named Check setup.
-  if (name === "Checks" || name === "Check setup") {
-    await page
-      .getByRole("banner")
-      .getByRole("button", { name: "Check setup", exact: true })
-      .click();
     return;
   }
   // KAM-326: the hosted Deploy panel, in the top bar.

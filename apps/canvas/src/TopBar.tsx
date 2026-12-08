@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ActionDescriptor } from "./actions.js";
 
 // The top bar (KAM-214, KAM-246): where you are (a breadcrumb back to the workflows when there is a list of them,
-// the workflow's name, whether it is saved), a switch between the Editor and the two panels you read results in
-// (Test Run, Checks), the YAML drawer toggle and a menu for everything that is not frequent. It spans the window
+// the workflow's name, whether it is saved), a switch between Design and Test Run, the YAML drawer toggle and a menu for everything that is not frequent. It spans the window
 // above the canvas and the side pane. A top app bar in M3.
 
 export type SaveState = "saved" | "unsaved" | "paused" | "failed";
@@ -29,7 +28,6 @@ export interface TopBarProps {
 
 export function TopBar({ name, saveState, actions, onBack, editorActive, onEditor }: TopBarProps) {
   const run = actions.find((a) => a.surface === "run");
-  const checks = actions.find((a) => a.id === "checks");
   const yaml = actions.find((a) => a.surface === "yaml");
   // KAM-326: the hosted Deploy panel is the one verb that gets its own button; only the hosted client offers it.
   const deploy = actions.find((a) => a.id === "deploy");
@@ -61,7 +59,7 @@ export function TopBar({ name, saveState, actions, onBack, editorActive, onEdito
         {SAVE_WORDS[saveState]}
       </span>
       <span className="md3-runbar__spacer" />
-      {(run || checks) && (
+      {run && (
         <div className="md3-runbar__views" role="group" aria-label="View">
           {onEditor && (
             <button
@@ -71,11 +69,10 @@ export function TopBar({ name, saveState, actions, onBack, editorActive, onEdito
               data-testid="view-editor"
               onClick={onEditor}
             >
-              Editor
+              Design
             </button>
           )}
           {run && <ViewButton action={run} testId="view-run" />}
-          {checks && <ViewButton action={checks} testId="view-checks" />}
         </div>
       )}
       <span className="md3-runbar__spacer" />

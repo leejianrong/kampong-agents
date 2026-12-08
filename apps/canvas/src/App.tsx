@@ -74,6 +74,7 @@ import { ToolForm } from "./ToolForm.js";
 import { connectorOptions, type ToolStart } from "./stepKinds.js";
 import { WorkflowStepForm } from "./WorkflowStepForm.js";
 import { NodePalette } from "./NodePalette.js";
+import { InspectorRunContext } from "./InspectorRunContext.js";
 import { AssistantPanel } from "./AssistantPanel.js";
 import { spotBeforeStep } from "./insertSpot.js";
 import type { StepKind } from "./stepKinds.js";
@@ -1641,37 +1642,41 @@ export function App({
                           ? spec.agent.tools?.find((t) => t.name === node.data.name)
                           : undefined;
                       return (
-                        <NodeInspector
-                          key={selected}
-                          spec={spec}
-                          node={node}
-                          catalogReady={
-                            tool?.action !== "component" ||
-                            catalog !== undefined ||
-                            !api.listComponents
-                          }
-                          catalog={catalog}
-                          references={references}
-                          onPinComponent={api.pinComponent ? handlePinComponent : undefined}
-                          onPatchSteps={handlePatchSteps}
-                          onSaveTool={handleSaveToolAt}
-                          onSaveTrigger={handleSaveTrigger}
-                          onRemoveTrigger={handleRemoveTrigger}
-                          local={api.listComponents !== undefined}
-                          onSaveGuardrails={(value) =>
-                            applyPatchOrReportError([
-                              { op: "set", path: ["agent", "guardrails"], value },
-                            ]).then(async (ok) => {
-                              if (ok) await refresh();
-                              return ok;
-                            })
-                          }
-                          onRemove={handleRemove}
-                          onDuplicate={() => handleDuplicate(selected)}
-                          {...(nodeCommand && { command: nodeCommand })}
-                          onClose={() => applySelect(null)}
-                          onRequestClose={() => (pending ? setPending(null) : requestSelect(null))}
-                        />
+                        <InspectorRunContext.Provider value={runStatus[node.id]}>
+                          <NodeInspector
+                            key={selected}
+                            spec={spec}
+                            node={node}
+                            catalogReady={
+                              tool?.action !== "component" ||
+                              catalog !== undefined ||
+                              !api.listComponents
+                            }
+                            catalog={catalog}
+                            references={references}
+                            onPinComponent={api.pinComponent ? handlePinComponent : undefined}
+                            onPatchSteps={handlePatchSteps}
+                            onSaveTool={handleSaveToolAt}
+                            onSaveTrigger={handleSaveTrigger}
+                            onRemoveTrigger={handleRemoveTrigger}
+                            local={api.listComponents !== undefined}
+                            onSaveGuardrails={(value) =>
+                              applyPatchOrReportError([
+                                { op: "set", path: ["agent", "guardrails"], value },
+                              ]).then(async (ok) => {
+                                if (ok) await refresh();
+                                return ok;
+                              })
+                            }
+                            onRemove={handleRemove}
+                            onDuplicate={() => handleDuplicate(selected)}
+                            {...(nodeCommand && { command: nodeCommand })}
+                            onClose={() => applySelect(null)}
+                            onRequestClose={() =>
+                              pending ? setPending(null) : requestSelect(null)
+                            }
+                          />
+                        </InspectorRunContext.Provider>
                       );
                     })()}
                   {/* The run panel docks in the side pane (above the YAML) rather than
@@ -1751,7 +1756,7 @@ export function App({
                   {openForm === "run" && (
                     <Panel
                       title="Test Run"
-                      purpose="Try the workflow with an input and see what each step did. Start it with Run in the bar above."
+                      purpose="Try it with an input, then press Run."
                       testId="run-panel-shell"
                       onClose={() => setOpenForm(null)}
                     >
@@ -1856,7 +1861,7 @@ export function App({
                   {openForm === "checks" && api.runDoctor && (
                     <Panel
                       title="Check setup"
-                      purpose="Checks that the workflow is ready to run: it is valid, its keys are set and, if you ask, its services answer."
+                      purpose="Checks the workflow is ready to run."
                       onClose={() => setOpenForm(null)}
                     >
                       <DoctorPanel

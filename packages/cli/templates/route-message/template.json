@@ -1,0 +1,7 @@
+{
+  "title": "Route a message",
+  "summary": "Sort a customer message and see who should handle it.",
+  "description": "Asks a model what a customer message is about, then tells you where to send it. It starts with a recorded answer, so you can try it without any key.",
+  "level": "basic",
+  "needs": "a model"
+}

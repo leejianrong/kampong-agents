@@ -14,7 +14,7 @@ describe("cardInfo on the market-etl template", () => {
   it("splits the trigger into a name and a detail", () => {
     const trigger = Object.entries(infoById).find(([id]) => id.startsWith("agent:"))![1];
     expect(trigger).toMatchObject({ category: "trigger", kind: "Trigger", name: "Schedule" });
-    expect(trigger.summary).toMatch(/^cron /);
+    expect(trigger.summary).toBe("every 6 hours");
   });
 
   it("gives each step kind its category and a written kind", () => {

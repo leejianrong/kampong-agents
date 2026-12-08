@@ -174,7 +174,7 @@ export function buildActions(ctx: ActionContext): ActionDescriptor[] {
       }),
       ...(ctx.hasChecks
         ? [
-            form("checks", "checks", "topbar", "Check setup", {
+            form("checks", "checks", "menu", "Check setup", {
               keywords: ["checks", "doctor", "validate"],
             }),
           ]
@@ -220,7 +220,7 @@ export function buildActions(ctx: ActionContext): ActionDescriptor[] {
   } else {
     // Secrets and checks need no spec, so they stay while the workflow is being started.
     if (ctx.hasSecrets) actions.push(form("secrets", "variables", "status", "Secrets"));
-    if (ctx.hasChecks) actions.push(form("checks", "checks", "topbar", "Check setup"));
+    if (ctx.hasChecks) actions.push(form("checks", "checks", "menu", "Check setup"));
   }
 
   if (!ctx.noSpecYet && ctx.undo) {

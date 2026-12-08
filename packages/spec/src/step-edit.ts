@@ -401,9 +401,10 @@ export interface SetRow {
 export type DataStepEditInput =
   | { kind: "transform"; set: SetRow[] }
   | { kind: "validate"; assert: string; onFail: "fail" | "skip"; message: string }
-  | { kind: "dedupe"; key: string; ttl: string };
+  | { kind: "dedupe"; key: string; ttl: string }
+  | { kind: "show"; text: string; level: "info" | "success" | "warning" };
 
-type DataStep = Extract<WorkflowStep, { type: "transform" | "validate" | "dedupe" }>;
+type DataStep = Extract<WorkflowStep, { type: "transform" | "validate" | "dedupe" | "show" }>;
 
 /** The form's values for an existing data step. A transform's `set` is one row per value, in file order. */
 export function dataStepToEditInput(step: DataStep): DataStepEditInput {
@@ -421,6 +422,7 @@ export function dataStepToEditInput(step: DataStep): DataStepEditInput {
       message: step.message ?? "",
     };
   }
+  if (step.type === "show") return { kind: "show", text: step.text, level: step.level ?? "info" };
   return { kind: "dedupe", key: step.once.key, ttl: step.once.ttl };
 }
 
@@ -484,6 +486,13 @@ export function buildDataStepEdit(
     if (message === "") {
       if (existing.message !== undefined) patch.push({ op: "remove", path: [...at, "message"] });
     } else put([...at, "message"], message, existing.message);
+  } else if (input.kind === "show" && existing.type === "show") {
+    const text = input.text.trim();
+    if (text === "") errors.push("A show step needs the text to show");
+    put([...at, "text"], text, existing.text);
+    if (input.level === "info") {
+      if (existing.level !== undefined) patch.push({ op: "remove", path: [...at, "level"] });
+    } else put([...at, "level"], input.level, existing.level);
   } else if (input.kind === "dedupe" && existing.type === "dedupe") {
     const key = input.key.trim();
     const ttl = input.ttl.trim();

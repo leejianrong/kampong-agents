@@ -1,0 +1,10 @@
+{
+  "kind": "model",
+  "call": "structured",
+  "request": "{\"call\":\"structured\",\"instructions\":\"You sort customer messages. Answer with exactly one category.\",\"model\":null,\"prompt\":\"User input: \\nStep: sort\\nAction: sort_message\\nQuery: Which category fits this message: refund, question or other? Message: Hi, my order arrived with a cracked screen and I would like my money back, please.\\nRespond with only a JSON object that matches this JSON Schema:\\n{\\n  \\\"type\\\": \\\"object\\\",\\n  \\\"properties\\\": {\\n    \\\"category\\\": {\\n      \\\"type\\\": \\\"string\\\",\\n      \\\"enum\\\": [\\n        \\\"refund\\\",\\n        \\\"question\\\",\\n        \\\"other\\\"\\n      ]\\n    }\\n  },\\n  \\\"required\\\": [\\n    \\\"category\\\"\\n  ]\\n}\",\"temperature\":null}",
+  "outcome": {
+    "value": {
+      "category": "refund"
+    }
+  }
+}
