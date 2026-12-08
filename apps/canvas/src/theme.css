@@ -4673,3 +4673,17 @@ select.md3-text-field {
   overflow: hidden;
   border-top: none;
 }
+
+.md3-evals__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--md-type-body-medium-size);
+}
+
+.md3-evals__table th,
+.md3-evals__table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.5rem;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}

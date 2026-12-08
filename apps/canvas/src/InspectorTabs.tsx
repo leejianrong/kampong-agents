@@ -58,9 +58,9 @@ export function InspectorTabs({ setup, settings, initial = "setup", show }: Insp
   const ctx = useContext(InspectorRunContext);
   const run = ctx?.info;
   const input = ctx?.input;
-  // Input | Parameters | Output side by side, as n8n's node view has them. Offered once a run has data to show.
+  // Input | Parameters | Output side by side, as n8n's node view has them. Always offered: it is the full-screen node view, and shows the run's data when there is one.
   const [expanded, setExpanded] = useState(false);
-  const canExpand = input !== undefined || run?.output !== undefined || run?.status === "failed";
+  const canExpand = true;
   const [active, setActive] = useState<InspectorTabId>(initial);
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -98,7 +98,7 @@ export function InspectorTabs({ setup, settings, initial = "setup", show }: Insp
           data-testid="inspector-expand"
           onClick={() => setExpanded((v) => !v)}
         >
-          {expanded ? "Back to tabs" : "Input and output side by side"}
+          {expanded ? "Back to tabs" : "Full screen"}
         </button>
       )}
       <div
