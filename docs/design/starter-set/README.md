@@ -1,6 +1,6 @@
 # Starter set, views and the first-run screen (draft)
 
-Status: draft for review. Nothing here is built. It sets up ADR-0067 (message step), ADR-0068 (difficulty
+Status: ADRs accepted 2026-12-08. Nothing here is built. It sets up ADR-0067 (message step), ADR-0068 (difficulty
 ladder) and ADR-0069 (the `ask` model option).
 
 ## Why
@@ -62,11 +62,11 @@ An "approve before it acts" starter is held back: there is no local file compone
 The "aha": a workflow is a few boxes that fetch something, decide, and tell you, and you can see each step's
 data. Verified separately: Open-Meteo answers without a key from this machine.
 
-## Open questions
+## Decisions (2026-12-08)
 
-- Location input: a fixed city in the spec, or a `vars` field edited in the inspector? Lean: `vars`.
-- Do Replays of starters ship in the template folder, or are they recorded on first run? Lean: ship them.
-- Does the picker also offer "start blank" and "import YAML"? Lean: yes, as two small links.
+- Location is a `vars` value edited in the inspector.
+- Basic templates ship with recorded runs in the template folder.
+- Open: does the picker also offer "start blank" and "import YAML"? Lean: yes, as two small links.
 
 ## Build order
 

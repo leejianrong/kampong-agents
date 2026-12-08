@@ -1,6 +1,6 @@
 # ADR-0069: An `ask` model option, answered by a person or a coding agent
 
-- Status: Proposed
+- Status: Accepted (2026-12-08, by the product owner)
 - Date: 2026-12-08
 - Deciders: Jian (product owner)
 

@@ -1,6 +1,6 @@
 # ADR-0067: A first-class step that shows the user a message
 
-- Status: Proposed
+- Status: Accepted (2026-12-08, by the product owner)
 - Date: 2026-12-08
 - Deciders: Jian (product owner)
 

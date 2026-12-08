@@ -1,6 +1,6 @@
 # ADR-0068: Templates carry a difficulty level, and the starters are basic
 
-- Status: Proposed
+- Status: Accepted (2026-12-08, by the product owner)
 - Date: 2026-12-08
 - Deciders: Jian (product owner)
 
