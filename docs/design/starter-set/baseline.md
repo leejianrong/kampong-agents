@@ -58,14 +58,16 @@ page (`document.body.innerText`), a rough measure only.
 
 All eleven findings are addressed in #384 and the follow-up that closed findings 4, 5 and 6:
 
-- **4:** the control is the view switch: Design, Test Run and (once a run exists) Runs. Runs opens the list of this
-  session's runs; Check setup moved into the menu. The top bar takes an optional `evals` prop that draws an Evals view; the app passes it once datasets exist. It is not drawn today: there are no datasets yet (V13,
-  KAM-260/261), and a tab that leads nowhere would repeat the problem. It joins the switch when datasets exist.
-- **5:** the run log is shorter while a panel or the inspector is docked (9rem instead of 15rem), which gave the
-  canvas about 30 px more height in the 1440x900 check. With Input and Output side by side open, the log folds to its
-  header and the working area is 638 px tall (462 before).
+- **4:** the control is the view switch: Design, Test Run, Runs (once a run exists) and Evals. Runs opens the list of
+  this session's runs; Check setup moved into the menu. Evals opens a panel that says there are no datasets yet
+  (V13, KAM-260/261); it fills in when datasets exist, via the `evals` prop on `TopBar`.
+- **5:** the run log is shorter (9rem) while a panel is docked, and folds to its header while the inspector shows Input
+  and Output side by side, so the working area there is 638 px tall at 1440x900 (462 px before). Folding it for every
+  panel hid the log's own tabs, which broke the run-status spec, so that was not kept.
 - **10:** starters replay cleanly (umbrella-check shows "67% chance of rain" and completes); market-etl, whose recording
   includes the rate-limit failure, is labelled intermediate.
+- **11:** checked in a real browser: the strip was a screenshot artefact (the bar's bottom edge is the viewport's
+  bottom, 900 px). Not a bug; closed without a change.
 - **6:** with run data on screen the inspector offers "Input and output side by side": What this step received,
   the step's own fields, and What this step produced, each viewer with Fields, Table and JSON.
 

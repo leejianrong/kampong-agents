@@ -106,6 +106,12 @@ for (const size of [
       await expect(page.getByTestId("runs-drawer")).toBeVisible();
       await page.getByTestId("view-runs").click();
       await expect(page.getByTestId("runs-drawer")).toHaveCount(0);
+
+      // The Evals view says plainly that there are no datasets yet.
+      await page.getByTestId("view-evals").click();
+      await expect(page.getByTestId("evals-empty")).toBeVisible();
+      await page.getByTestId("view-editor").click();
+      await expect(page.getByTestId("evals-empty")).toHaveCount(0);
     });
 
     test("Run is a command, and Live asks first", async ({ page }) => {

@@ -644,6 +644,7 @@ export function App({
   const [missingNames, setMissingNames] = useState<string[] | undefined>(undefined);
   const missingSecrets = missingNames?.length;
   const [runsOpen, setRunsOpen] = useState(false);
+  const [evalsOpen, setEvalsOpen] = useState(false);
   const runSession = useRunSession(api, runTracker, {
     blockedReason: runBlockedReason,
     refreshKey: source,
@@ -1422,10 +1423,12 @@ export function App({
                 saveState={saveState}
                 actions={actions}
                 {...(onNavigateBack && { onBack: onNavigateBack })}
-                editorActive={openForm !== "run" && openForm !== "checks"}
+                editorActive={openForm !== "run" && openForm !== "checks" && !evalsOpen}
                 onEditor={() => {
+                  setEvalsOpen(false);
                   if (openForm === "run" || openForm === "checks") toolbarForm(null);
                 }}
+                evals={{ active: evalsOpen, onOpen: () => setEvalsOpen((v) => !v) }}
                 runCount={runSession.runs.length}
                 runsActive={runsOpen}
                 onRuns={() => setRunsOpen((v) => !v)}
@@ -1874,6 +1877,18 @@ export function App({
                       onClose={() => setOpenForm(null)}
                     >
                       <UsagePanel load={(days) => api.getUsage!(days)} />
+                    </Panel>
+                  )}
+                  {evalsOpen && (
+                    <Panel
+                      title="Evals"
+                      purpose="Score a workflow against a set of examples."
+                      onClose={() => setEvalsOpen(false)}
+                    >
+                      <p className="md3-body-medium" data-testid="evals-empty">
+                        No datasets yet. Datasets and scored runs are planned; until then, the Runs
+                        list keeps this session's runs.
+                      </p>
                     </Panel>
                   )}
                   {openForm === "checks" && api.runDoctor && (
