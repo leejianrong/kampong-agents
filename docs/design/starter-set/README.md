@@ -35,7 +35,7 @@ inside a workflow:   Design | Runs | Evals
 
 ## First-run screen: a starter picker
 
-An empty workspace shows a grid of starter cards, not a blank canvas. Each card has a name, one line, a
+An empty workspace already shows a picker (see `baseline.md`); this rebuilds it as a grid of starter cards. Each card has a name, one line, a
 difficulty badge, and "Needs: nothing" or "Needs: a model key". Choosing one opens it on the canvas in Replay
 mode with a recorded run, so Run works with no key and no network.
 
@@ -70,7 +70,8 @@ data. Verified separately: Open-Meteo answers without a key from this machine.
 
 ## Build order
 
-1. Baseline our own app against the rubric above (words per card, empty states, where data appears).
+1. Done: baseline of our own app, in `baseline.md`.
+1. Quick wins from the baseline: palette collapsed by default, assistant prompt hidden with no model, Test Run and Check setup out of the view control.
 2. `show` step plus Messages panel (ADR-0067).
 3. Ladder metadata on templates and the picker (ADR-0068).
 4. Starters 1 to 3 with recorded runs.
