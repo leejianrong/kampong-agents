@@ -139,6 +139,9 @@ export function AssistantPanel({
   const [mode, setMode] = useState<Mode>("build");
   const [showNotice, setShowNotice] = useState(() => !noticed());
   const nextId = useRef(1);
+  // KAM-350: a send asked for while an apply or undo is still reloading (the plan already reads "Applied") waits for
+  // it instead of being dropped; the text stays in the box meanwhile.
+  const sendWhenIdle = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
 
@@ -163,6 +166,13 @@ export function AssistantPanel({
     if (!hidden) input.current?.focus();
   }, [hidden]);
 
+  useEffect(() => {
+    if (busy || !sendWhenIdle.current) return;
+    sendWhenIdle.current = false;
+    void send();
+    // `send` reads the current text and busy; only the end of a busy spell should trigger it.
+  }, [busy]);
+
   // The newest message comes into view as it arrives.
   useEffect(() => {
     log.current?.scrollTo?.({ top: log.current.scrollHeight });
@@ -178,7 +188,11 @@ export function AssistantPanel({
   async function send(event?: FormEvent, override?: string) {
     event?.preventDefault();
     const prompt = (override ?? text).trim();
-    if (prompt === "" || busy || !api.askAssistant) return;
+    if (prompt === "" || !api.askAssistant) return;
+    if (busy) {
+      sendWhenIdle.current = true;
+      return;
+    }
     setText("");
     setBusy(true);
     onMarkNew([]);
