@@ -12,7 +12,15 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseSpec } from "@kampong/spec";
 import { App } from "../../src/App.js";
@@ -27,7 +35,11 @@ import { chooseFromMenu } from "../unit/menu.js";
 // automation (no Playwright in this repo yet; that gap is worth flagging,
 // not papering over).
 
+// KAM-352: a save reaches the screen through the file watcher and a reload, which took 420 to 650 ms here, so
+// Testing Library's 1 s default left a loaded CI runner a thin margin and "Rename step read_order" was not found
+// once. Every wait on a real server in this file gets 5 s; a wait that should fail still fails, just later.
 beforeAll(() => {
+  configure({ asyncUtilTimeout: 5000 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (globalThis as any).ResizeObserver ??= class {
     observe() {}
