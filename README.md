@@ -100,7 +100,8 @@ reference, the `AgentSpec` schema and a step-by-step tutorial are in [`docs/`](.
 ## Configuration
 
 Secrets never go in a spec, only `${ENV_VAR}` placeholders, with values in `.env` or the environment.
-A model is set per spec (`agent.model`): `openrouter`, `openai`, `anthropic` or a local `ollama`. An
+A model is set per spec (`agent.model`): `openrouter`, `openai`, `anthropic`, a local `ollama`, or `ask` (you answer each model step
+yourself, no key needed; `kampong run` only for now). An
 unreachable Ollama is a visible error, never a silent fallback to a paid API. Nothing phones home.
 
 ## Run with Docker

@@ -150,7 +150,7 @@ export const guardrailsSchema = z.object({
 // -- it needs a real BYOK `api_key` (its `model.name` also conventionally
 // carries a vendor prefix, e.g. "anthropic/claude-3.5-haiku", but that's
 // already just a free-form string here, no schema change needed for it).
-export const modelProviderSchema = z.enum(["anthropic", "openai", "ollama", "openrouter"]);
+export const modelProviderSchema = z.enum(["anthropic", "openai", "ollama", "openrouter", "ask"]);
 
 export const modelSchema = z
   .object({
@@ -177,10 +177,11 @@ export const modelSchema = z
     timeout_ms: z.number().int().positive().optional(),
   })
   .superRefine((model, ctx) => {
-    if (model.provider !== "ollama" && model.api_key === undefined) {
+    // `ollama` is local and `ask` is answered by a person (ADR-0069); neither has a key.
+    if (model.provider !== "ollama" && model.provider !== "ask" && model.api_key === undefined) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: `api_key is required for provider "${model.provider}" (only "ollama" may omit it)`,
+        message: `api_key is required for provider "${model.provider}" (only "ollama" and "ask" may omit it)`,
         path: ["api_key"],
       });
     }

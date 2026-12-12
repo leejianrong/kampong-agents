@@ -22,7 +22,10 @@ export {
   type GenerateTextInput,
   type GenerateStructuredInput,
   type CreateMastraModelClientOptions,
+  type AskHandler,
+  type AskQuestion,
 } from "./model.js";
+export { describeAnswerShape } from "./ask-schema.js";
 
 export {
   callHttpTool,

@@ -75,6 +75,10 @@ interface ProviderFactoryOptions {
 type ProviderFactory = (modelName: string, options: ProviderFactoryOptions) => MastraModelConfig;
 
 const PROVIDERS: Record<ModelProvider, ProviderFactory> = {
+  // `ask` has no AI SDK model behind it; createMastraModelClient answers it with createAskModelClient.
+  ask: () => {
+    throw new Error("The `ask` provider is answered by a person, not an AI SDK model.");
+  },
   anthropic: (name, { apiKey, fetchImpl }) => createAnthropic({ apiKey, fetch: fetchImpl })(name),
   openai: (name, { apiKey, fetchImpl }) => createOpenAI({ apiKey, fetch: fetchImpl })(name),
   // `.chat(name)`, not the bare factory call: `createOpenAI(...)(name)`
@@ -443,7 +447,58 @@ export interface ModelClient {
   generateStructured<T>(input: GenerateStructuredInput<T>): Promise<T>;
 }
 
+/**
+ * What a model step asks when the provider is `ask` (ADR-0069): the instructions and prompt exactly as a model
+ * would get them, and, for a structured answer, the schema it must fit. `problems` lists what was wrong with the
+ * answer just given, when the person is being asked again.
+ */
+export interface AskQuestion {
+  instructions: string;
+  prompt: string;
+  schema?: z.ZodType<unknown>;
+  problems?: string[];
+}
+
+/** Gets the answer to one question from a person or a coding agent. Rejects when nobody can answer. */
+export type AskHandler = (question: AskQuestion) => Promise<string>;
+
+function createAskModelClient(spec: AgentSpec, ask: AskHandler | undefined): ModelClient {
+  const answer = async (question: AskQuestion): Promise<string> => {
+    if (!ask) {
+      throw new Error(
+        `Agent "${spec.agent.id}" uses \`model.provider: ask\`, which needs a person or a coding agent to answer each model step, and nothing here can ask one. Run it with \`kampong run\`.`,
+      );
+    }
+    return ask(question);
+  };
+  return {
+    generateText: ({ instructions, prompt }) => answer({ instructions, prompt }),
+    async generateStructured<T>({ instructions, prompt, schema }: GenerateStructuredInput<T>) {
+      const text = (await answer({ instructions, prompt, schema })).trim();
+      let value: unknown = text;
+      try {
+        value = JSON.parse(text);
+      } catch {
+        // not JSON: a string schema takes the text as it is, anything else reports the mismatch below
+      }
+      const parsed = schema.safeParse(value);
+      if (parsed.success) return parsed.data;
+      const problems = parsed.error.issues.map(
+        (issue) =>
+          `output${issue.path.length > 0 ? `.${issue.path.join(".")}` : ""}: ${issue.message}`,
+      );
+      throw new StructuredOutputError(
+        `The answer does not fit the expected shape: ${problems.join("; ")}`,
+        problems,
+        value,
+      );
+    },
+  };
+}
+
 export interface CreateMastraModelClientOptions {
+  /** Answers a model step when the provider is `ask` (ADR-0069). Without one, such a step fails with a clear error. */
+  ask?: AskHandler;
   /**
    * Test-only seam (also used by e2e's offline proof, KAN-1113): overrides
    * the `fetch` implementation the underlying AI SDK provider uses, so a
@@ -528,6 +583,8 @@ export function createMastraModelClient(
       `Agent "${spec.agent.id}" has no \`agent.model\` configured; add a provider/name/api_key before running it.`,
     );
   }
+
+  if (modelConfig.provider === "ask") return createAskModelClient(spec, options.ask);
 
   const factory = PROVIDERS[modelConfig.provider];
   if (!factory) {

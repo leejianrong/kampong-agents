@@ -12,8 +12,10 @@ import {
   createModelFixtures,
   createMastraModelClient,
   createModuleFixtures,
+  describeAnswerShape,
   instantClock,
   Pacer,
+  type AskQuestion,
   type ModelClient,
   type RunEvent,
   type ToolFetchImpl,
@@ -811,6 +813,39 @@ function parseApprovalAnswer(raw: string): { approved: boolean; reason?: string 
   return { approved: false };
 }
 
+/**
+ * ADR-0069: answers `ask` model steps on the terminal. One readline serves the whole run, because a second
+ * interface over piped stdin can lose lines the first already read (KAN-1186). Each answer is one line.
+ */
+function createTerminalAsker(io: CliIO, json: boolean) {
+  let rl: ReturnType<typeof createInterface> | undefined;
+  let lines: AsyncIterator<string> | undefined;
+  const out = json ? io.stderr : io.stdout;
+  return {
+    ask: async (question: AskQuestion): Promise<string> => {
+      if (!rl || !lines) {
+        rl = createInterface({ input: io.stdin });
+        lines = rl[Symbol.asyncIterator]();
+      }
+      out("\nA model step is asking you (model provider: ask).");
+      out(`--- instructions ---\n${question.instructions}`);
+      out(`--- prompt ---\n${question.prompt}`);
+      if (question.schema) {
+        out(`--- answer as JSON of this shape ---\n${describeAnswerShape(question.schema)}`);
+      }
+      out("Your answer, on one line:");
+      const next = await lines.next();
+      if (next.done) {
+        throw new Error(
+          "a model step needed an answer but stdin closed first. Answer on a terminal, or pipe one line per model step.",
+        );
+      }
+      return next.value;
+    },
+    close: () => rl?.close(),
+  };
+}
+
 async function promptApproval(
   state: RunState,
   io: CliIO,
@@ -981,6 +1016,12 @@ async function runRunCommand(
           secrets: runSecrets,
         });
 
+  // ADR-0069: a spec whose model is `ask` is answered here, in the terminal (replay needs nobody).
+  const asker =
+    spec.agent.model?.provider === "ask" && (modelModeFlag ?? toolsMode) !== "replay"
+      ? createTerminalAsker(io, json)
+      : undefined;
+
   let run: ReturnType<typeof createAgentRun>;
   try {
     // Replaying recorded fixtures must not sit through real retry backoff or pacing delays.
@@ -991,13 +1032,18 @@ async function runRunCommand(
     const model =
       testOptions.model ??
       (modelMode === "live"
-        ? undefined
+        ? asker
+          ? createMastraModelClient(spec, process.env, { timeoutMs, ask: asker.ask })
+          : undefined
         : createModelFixtures({
             mode: modelMode,
             fixturesDir: fixturesDir ?? defaultFixturesDir(specPath),
             secrets: runSecrets,
             ...(modelMode === "record" && {
-              inner: createMastraModelClient(spec, process.env, { timeoutMs }),
+              inner: createMastraModelClient(spec, process.env, {
+                timeoutMs,
+                ...(asker && { ask: asker.ask }),
+              }),
             }),
           }));
     run = createAgentRun(spec, {
@@ -1013,6 +1059,7 @@ async function runRunCommand(
       ...(replayClock ? { toolClock: replayClock, toolPacer: new Pacer(replayClock) } : {}),
     });
   } catch (err) {
+    asker?.close();
     return reportExecutionFailure(err, json, io);
   }
 
@@ -1043,8 +1090,10 @@ async function runRunCommand(
       state = await run.resume(decision.approved, decision.reason);
     }
   } catch (err) {
+    asker?.close();
     return reportExecutionFailure(err, json, io);
   }
+  asker?.close();
 
   if (state.status === "completed") {
     if (json) {

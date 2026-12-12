@@ -335,11 +335,22 @@ model:
 
 | Field        | Type                                                | Required    | Notes                                                                                     |
 | ------------ | --------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
-| `provider`   | `anthropic` \| `openai` \| `ollama` \| `openrouter` | yes         | The model provider.                                                                       |
+| `provider`   | `anthropic` \| `openai` \| `ollama` \| `openrouter` \| `ask` | yes         | The model provider. `ask`: a person answers (below).                                      |
 | `name`       | string                                              | yes         | Model name. For OpenRouter, usually vendor-prefixed (`anthropic/claude-3.5-haiku`).       |
-| `api_key`    | `${ENV_VAR}` placeholder                            | conditional | Required for every provider except `ollama`. Must be an env placeholder, never a literal. |
+| `api_key`    | `${ENV_VAR}` placeholder                            | conditional | Required for every provider except `ollama` and `ask`. Must be an env placeholder, never a literal. |
 | `base_url`   | URL                                                 | no          | Only meaningful for `ollama`: where the local server listens.                             |
 | `timeout_ms` | positive integer                                    | no          | Max time for one model call. Default 60000. CLI `--timeout` overrides it.                 |
+
+### `provider: ask`
+
+Spec `"1.1"`. No model and no key: each model step stops and shows you what a model would see (the instructions,
+the prompt and, for a structured answer, the JSON shape), and you type the answer. Run it with `kampong run`; the
+answer is one line per model step on stdin, so a coding agent can answer by piping lines in. A structured answer that
+does not fit its schema is refused with the problems listed and the step asks again.
+
+With `--model record` the answers are saved as model fixtures, so the next run in Replay (`--model replay`, or the
+canvas's Replay) needs nobody. `kampong dev` and the hosted server cannot ask yet: a run of such a spec there says so
+and fails. Answering in the canvas, over HTTP, and on the hosted server are planned (ADR-0069, KAM-363).
 
 ## `agent.tools[]`
 

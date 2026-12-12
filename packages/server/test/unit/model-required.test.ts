@@ -3,6 +3,7 @@ import { parseSpec } from "@kampong/spec";
 import type { AgentSpec } from "@kampong/spec";
 import {
   hostedModelProblem,
+  hostedUnsupportedFeature,
   ModelNotConfiguredError,
   UnsupportedOnHostedError,
 } from "../../src/run/manager.js";
@@ -45,5 +46,12 @@ describe("hostedModelProblem", () => {
         ),
       ),
     ).toBeUndefined();
+  });
+
+  it("refuses the ask model provider on the hosted server: nobody there can answer (ADR-0069)", () => {
+    const asks = spec(
+      "  model:\n    provider: ask\n    name: person\n  workflow:\n    - step: s\n      action: x\n",
+    );
+    expect(hostedUnsupportedFeature(asks)).toBe("The `ask` model provider");
   });
 });
