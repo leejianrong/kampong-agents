@@ -65,6 +65,9 @@ All eleven findings are addressed in #384 and the follow-up that closed findings
   with run data when there is a run and placeholders when there is not. Collapse it to get the canvas back. The
   default stays a side pane so a step can be edited beside the graph; the run log is shorter while a panel is docked
   and folds in the full-screen view (638 px tall, full width, at 1440x900; 462 px and 40% wide before).
+- **Decided (2026-12-12):** the step editor stays a side pane with Full screen on request (finding 5), and saved
+  datasets and scoring wait for their own V13 slice once ADR-0064/65 are accepted (finding 4). Both were offered with
+  alternatives and the owner chose these, so the findings are closed on that basis.
 - **10:** starters replay cleanly (umbrella-check shows "67% chance of rain" and completes); market-etl, whose recording
   includes the rate-limit failure, is labelled intermediate.
 - **11:** checked in a real browser: the strip was a screenshot artefact (the bar's bottom edge is the viewport's
