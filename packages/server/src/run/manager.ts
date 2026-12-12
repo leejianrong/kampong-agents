@@ -316,7 +316,7 @@ export class HostedRunManager {
     const spec = parsed.spec as AgentSpec;
     const unsupported = hostedUnsupportedFeature(spec, { webhook: runOptions.viaWebhook });
     if (unsupported) throw new UnsupportedOnHostedError(unsupported);
-    const modelProblem = hostedModelProblem(spec);
+    const modelProblem = this.modelProblem(spec);
     if (modelProblem) throw modelProblem;
 
     const recorder = createTraceRecorder(
@@ -361,6 +361,14 @@ export class HostedRunManager {
     this.recorders.set(run, recorder);
     this.leases.set(run, lease);
     return { run, recorder };
+  }
+
+  /**
+   * The error to refuse `spec` with when it asks the model but names none (KAM-351). Not applied under the
+   * `createModel` test seam, whose fake client needs no `agent.model`.
+   */
+  modelProblem(spec: AgentSpec): ModelNotConfiguredError | undefined {
+    return this.options.createModel ? undefined : hostedModelProblem(spec);
   }
 
   /**

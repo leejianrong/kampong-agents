@@ -13,7 +13,6 @@ import {
   HostedRunManager,
   InvalidStoredSpecError,
   UnsupportedOnHostedError,
-  hostedModelProblem,
   hostedUnsupportedFeature,
 } from "../run/manager.js";
 import { parseSpec, type AgentSpec } from "@kampong/spec";
@@ -121,7 +120,7 @@ export function registerDeploymentRoutes(
         if (parsed.success && parsed.spec) {
           const unsupported = hostedUnsupportedFeature(parsed.spec as AgentSpec, { webhook: true });
           if (unsupported) throw new UnsupportedOnHostedError(unsupported);
-          const modelProblem = hostedModelProblem(parsed.spec as AgentSpec);
+          const modelProblem = manager.modelProblem(parsed.spec as AgentSpec);
           if (modelProblem) throw modelProblem;
           needsSecret = webhookSecretEnv(parsed.spec as AgentSpec) !== undefined;
         }
