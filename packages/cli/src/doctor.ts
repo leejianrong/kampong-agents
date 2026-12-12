@@ -155,6 +155,9 @@ export async function runDoctor(
   const model = spec.agent.model;
   if (!model) {
     add("fail", "spec", "agent.model is not configured; a run needs a provider, name and key");
+  } else if (model.provider === "ask") {
+    // ADR-0069: a person (or a coding agent) answers each model step; nothing to reach and no key.
+    add("pass", "spec", "agent.model is `ask`: each model step waits for an answer from you");
   } else if (model.provider === "ollama") {
     // A local model needs no key (a stray api_key is ignored by a run, so it is not checked).
     const target = urlTarget(model.base_url ?? "http://localhost:11434");

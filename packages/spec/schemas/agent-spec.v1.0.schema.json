@@ -263,7 +263,7 @@
           "properties": {
             "provider": {
               "type": "string",
-              "enum": ["anthropic", "openai", "ollama", "openrouter"]
+              "enum": ["anthropic", "openai", "ollama", "openrouter", "ask"]
             },
             "name": {
               "type": "string",

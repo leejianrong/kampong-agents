@@ -101,6 +101,8 @@ export function hostedUnsupportedFeature(
   spec: AgentSpec,
   { webhook = false }: { webhook?: boolean } = {},
 ): string | undefined {
+  // ADR-0069 leaves open whether hosted offers `ask`; until it is decided, a hosted run has nobody to ask.
+  if (spec.agent.model?.provider === "ask") return "The `ask` model provider";
   const trigger = spec.agent.trigger;
   if (webhook) {
     // `schedule` runs on the hosted scheduler (KAM-203, src/run/scheduler.ts). `poll` stays refused until a
