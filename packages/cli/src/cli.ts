@@ -598,38 +598,48 @@ async function runServeCommand(
   );
   runnersRef.current = activeRunners;
 
+  // Flake in serve-sigterm.test.ts: the stop handlers go in before anything is printed or awaited, so a SIGTERM that lands during
+  // the start-up checks below stops the service cleanly (exit 0) instead of killing it by the default action.
+  let finish: (code: number) => void = () => {};
+  const stopped = new Promise<number>((resolvePromise) => {
+    finish = resolvePromise;
+  });
+  const shutdown = (code: number): void => {
+    void activeRunners
+      .stop()
+      .catch(() => {
+        /* best-effort shutdown */
+      })
+      .then(() => app.close())
+      .catch(() => {
+        /* best-effort shutdown */
+      })
+      .finally(() => finish(code));
+  };
+  process.once("SIGINT", () => shutdown(EXIT_SUCCESS));
+  process.once("SIGTERM", () => shutdown(EXIT_SUCCESS));
+  void activeRunners.done.then(({ failed }) => {
+    if (failed) shutdown(EXIT_EXECUTION_FAILURE);
+  });
+
   io.stdout(`kampong serve running at http://${shownHost(host)}:${port}`);
   io.stdout(`  spec:    ${resolvedSpecPath}`);
   if (served.spec) {
     for (const line of serveTriggerLines(served.spec, { host, port })) io.stdout(line);
     // KAM-308: what would stop the first run, said now rather than per request. Never blocks start-up.
-    const findings = await serveStartupFindings(served.spec, resolvedSpecPath, {
-      env: process.env,
-      ...(testOptions.connect ? { connect: testOptions.connect } : {}),
-    });
-    for (const line of formatFindings(findings)) io.stderr(line);
+    // A stop request does not wait for the checks: whichever ends first wins.
+    const findings = await Promise.race([
+      serveStartupFindings(served.spec, resolvedSpecPath, {
+        env: process.env,
+        ...(testOptions.connect ? { connect: testOptions.connect } : {}),
+      }),
+      stopped.then(() => undefined),
+    ]);
+    for (const line of formatFindings(findings ?? [])) io.stderr(line);
   }
   io.stdout("Press Ctrl+C to stop.");
 
-  return new Promise<number>((resolvePromise) => {
-    const shutdown = (code: number): void => {
-      void activeRunners
-        .stop()
-        .catch(() => {
-          /* best-effort shutdown */
-        })
-        .then(() => app.close())
-        .catch(() => {
-          /* best-effort shutdown */
-        })
-        .finally(() => resolvePromise(code));
-    };
-    process.once("SIGINT", () => shutdown(EXIT_SUCCESS));
-    process.once("SIGTERM", () => shutdown(EXIT_SUCCESS));
-    void activeRunners.done.then(({ failed }) => {
-      if (failed) shutdown(EXIT_EXECUTION_FAILURE);
-    });
-  });
+  return stopped;
 }
 
 // --- kampong run --------------------------------------------------------

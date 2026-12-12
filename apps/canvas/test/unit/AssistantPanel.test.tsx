@@ -337,4 +337,26 @@ describe("newNodeIds", () => {
       }),
     ).toEqual(["workflow:a", "tool:t"]);
   });
+
+  // KAM-350: "Applied" shows before the reload that follows it finishes, and a message sent in that window was
+  // dropped without a sign. It is sent once the apply is done.
+  it("sends a message typed while an apply is still reloading, once it finishes", async () => {
+    const { api, onChanged, ask } = setup();
+    let finishReload: () => void = () => {};
+    onChanged.mockImplementationOnce(
+      () => new Promise<undefined>((r) => (finishReload = () => r(undefined))),
+    );
+    await ask();
+    fireEvent.click(screen.getByRole("button", { name: "Apply to canvas" }));
+    await screen.findByText(/Applied/);
+
+    const box = screen.getByLabelText("Describe a change");
+    fireEvent.change(box, { target: { value: "make it one sentence" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(api.askAssistant).toHaveBeenCalledTimes(1);
+
+    finishReload();
+    await waitFor(() => expect(api.askAssistant).toHaveBeenCalledTimes(2));
+    expect(api.askAssistant).toHaveBeenLastCalledWith("make it one sentence", "build");
+  });
 });
