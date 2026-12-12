@@ -120,6 +120,8 @@ export function registerDeploymentRoutes(
         if (parsed.success && parsed.spec) {
           const unsupported = hostedUnsupportedFeature(parsed.spec as AgentSpec, { webhook: true });
           if (unsupported) throw new UnsupportedOnHostedError(unsupported);
+          const modelProblem = manager.modelProblem(parsed.spec as AgentSpec);
+          if (modelProblem) throw modelProblem;
           needsSecret = webhookSecretEnv(parsed.spec as AgentSpec) !== undefined;
         }
 

@@ -400,6 +400,30 @@ agent:
     });
   });
 
+  // KAM-351: this server has no injected model client, so a spec that asks the model but names none (VALID_SPEC)
+  // must be a 422 the author can act on, at deploy and on a run, not a 500 from the model client.
+  describe("a spec with no agent.model that asks the model", () => {
+    it("is refused with a 422 on deploy and on a run", async () => {
+      const { cookie } = await newUserWithWorkspace();
+      const id = (await createSpec(cookie, "nomodel")).json().id;
+      const deploy = await app.inject({
+        method: "PUT",
+        url: `/api/specs/${id}/deployment`,
+        headers: { cookie },
+      });
+      expect(deploy.statusCode).toBe(422);
+      expect(deploy.json().error).toMatch(/agent\.model/);
+      const run = await app.inject({
+        method: "POST",
+        url: `/api/specs/${id}/runs`,
+        headers: { cookie },
+        payload: { input: "" },
+      });
+      expect(run.statusCode).toBe(422);
+      expect(run.json().error).toMatch(/agent\.model/);
+    });
+  });
+
   describe("cross-tenant isolation (RLS)", () => {
     it("one workspace cannot read, list, or patch another workspace's spec", async () => {
       const a = await newUserWithWorkspace();

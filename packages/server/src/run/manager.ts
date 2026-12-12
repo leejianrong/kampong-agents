@@ -16,6 +16,7 @@ import {
   type RunState,
   type ToolFetchImpl,
   ToolCallError,
+  workflowAsksModel,
 } from "@kampong/engine";
 import { parseSpec, type AgentSpec } from "@kampong/spec";
 import type { DbClient } from "../db/client.js";
@@ -73,6 +74,26 @@ export class UnsupportedOnHostedError extends Error {
     );
     this.name = "UnsupportedOnHostedError";
   }
+}
+
+/**
+ * A spec with a step that asks the model but no `agent.model` (KAM-351). The same rule holds locally; on the hosted
+ * server it is a 422 the author can act on, at deploy time and on a run, never a 500 from the model client. It extends
+ * `UnsupportedOnHostedError` so every route that already answers 422 for that keeps doing so.
+ */
+export class ModelNotConfiguredError extends UnsupportedOnHostedError {
+  constructor(agentId: string) {
+    super("");
+    this.message = `Agent "${agentId}" has a step that asks the model but no \`agent.model\`. Add a model (provider, name and key) before running or deploying it.`;
+    this.name = "ModelNotConfiguredError";
+  }
+}
+
+/** The error to refuse the spec with when it needs a model it does not name, else undefined. */
+export function hostedModelProblem(spec: AgentSpec): ModelNotConfiguredError | undefined {
+  return !spec.agent.model && workflowAsksModel(spec.agent.workflow)
+    ? new ModelNotConfiguredError(spec.agent.id)
+    : undefined;
 }
 
 /** The first hosted-unsupported feature the spec uses, or undefined. `webhook` also checks the trigger a deployment would fire. */
@@ -295,6 +316,8 @@ export class HostedRunManager {
     const spec = parsed.spec as AgentSpec;
     const unsupported = hostedUnsupportedFeature(spec, { webhook: runOptions.viaWebhook });
     if (unsupported) throw new UnsupportedOnHostedError(unsupported);
+    const modelProblem = this.modelProblem(spec);
+    if (modelProblem) throw modelProblem;
 
     const recorder = createTraceRecorder(
       spec,
@@ -338,6 +361,14 @@ export class HostedRunManager {
     this.recorders.set(run, recorder);
     this.leases.set(run, lease);
     return { run, recorder };
+  }
+
+  /**
+   * The error to refuse `spec` with when it asks the model but names none (KAM-351). Not applied under the
+   * `createModel` test seam, whose fake client needs no `agent.model`.
+   */
+  modelProblem(spec: AgentSpec): ModelNotConfiguredError | undefined {
+    return this.options.createModel ? undefined : hostedModelProblem(spec);
   }
 
   /**
