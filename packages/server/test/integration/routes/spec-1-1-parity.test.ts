@@ -276,6 +276,29 @@ ${step}`;
       expect((await hostedRun(b.cookie, source, undefined, "same")).skipped).toBeUndefined();
     }, 30_000);
 
+    it("refuses a spec that asks the model but names none, with a 422 on deploy and on a run (KAM-351)", async () => {
+      const { cookie } = await newUserWithWorkspace();
+      const id = await createSpec(
+        cookie,
+        'version: "1.1"\nagent:\n  id: nomodel\n  name: N\n  role: r\n  goal: g\n  workflow:\n    - step: s\n      action: summarise\n',
+      );
+      const deploy = await app.inject({
+        method: "PUT",
+        url: `/api/specs/${id}/deployment`,
+        headers: { cookie },
+      });
+      expect(deploy.statusCode).toBe(422);
+      expect(deploy.json().error).toMatch(/agent\.model/);
+      const run = await app.inject({
+        method: "POST",
+        url: `/api/specs/${id}/runs`,
+        headers: { cookie },
+        payload: { input: "" },
+      });
+      expect(run.statusCode).toBe(422);
+      expect(run.json().error).toMatch(/agent\.model/);
+    }, 30_000);
+
     it("deploys a schedule trigger, and still refuses a poll trigger until connector secrets exist (KAM-81)", async () => {
       const { cookie } = await newUserWithWorkspace();
       const schedule = await createSpec(

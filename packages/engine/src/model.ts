@@ -490,7 +490,7 @@ export interface CreateMastraModelClientOptions {
 }
 
 /** Does any step of the workflow (a loop body or a branch arm included) ask the model: an `action` step? */
-function workflowAsksModel(node: unknown): boolean {
+export function workflowAsksModel(node: unknown): boolean {
   if (Array.isArray(node)) return node.some(workflowAsksModel);
   if (typeof node !== "object" || node === null) return false;
   const o = node as Record<string, unknown>;
