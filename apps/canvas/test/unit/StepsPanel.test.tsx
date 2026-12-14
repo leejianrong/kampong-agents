@@ -73,6 +73,22 @@ describe("StepsPanel", () => {
     await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
   });
 
+  it("turns the confidence gate on from the step's settings (KAM-229)", async () => {
+    const { onPatch } = setup();
+    click("Edit classify");
+    const box = screen.getByLabelText(
+      "Pause for a person when the model is not confident enough",
+    ) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    click("Save step");
+    await waitFor(() =>
+      expect(onPatch).toHaveBeenCalledWith([
+        { op: "set", path: ["agent", "workflow", 0, "confidence_gate"], value: true },
+      ]),
+    );
+  });
+
   it("edits a nested step at its own path", async () => {
     const { onPatch } = setup();
     click("Edit inner");

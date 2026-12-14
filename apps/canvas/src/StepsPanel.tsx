@@ -414,16 +414,31 @@ export function StepsPanel({
                 </>
               }
               settings={
-                <label className="md3-field">
-                  <span className="md3-body-small md3-field__label">Creativity (temperature)</span>
-                  <input
-                    className="md3-text-field"
-                    value={editing.input.temperature}
-                    placeholder="0 to 2 (blank keeps the agent's)"
-                    autoComplete="off"
-                    onChange={(e) => patch({ temperature: e.target.value })}
-                  />
-                </label>
+                <>
+                  <label className="md3-field">
+                    <span className="md3-body-small md3-field__label">
+                      Creativity (temperature)
+                    </span>
+                    <input
+                      className="md3-text-field"
+                      value={editing.input.temperature}
+                      placeholder="0 to 2 (blank keeps the agent's)"
+                      autoComplete="off"
+                      onChange={(e) => patch({ temperature: e.target.value })}
+                    />
+                  </label>
+                  <label className="md3-checkbox-field">
+                    <input
+                      type="checkbox"
+                      className="md3-checkbox"
+                      checked={editing.input.confidenceGate}
+                      onChange={(e) => patch({ confidenceGate: e.target.checked })}
+                    />
+                    <span className="md3-label-large">
+                      Pause for a person when the model is not confident enough
+                    </span>
+                  </label>
+                </>
               }
             />
             <PanelError messages={errors} />
