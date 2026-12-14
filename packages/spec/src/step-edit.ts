@@ -273,6 +273,11 @@ export interface ActionStepEditInput {
   temperature: string;
   /** Undefined removes the step's output_schema. */
   schema?: SchemaDraft;
+  /**
+   * Whether the step's output confidence is checked against `guardrails.confidence_threshold` (a breach pauses for a
+   * person). The only error-handling setting an action step has: `on_error` and retries belong to `foreach`.
+   */
+  confidenceGate: boolean;
 }
 
 export type ActionStepEditResult =
@@ -286,6 +291,7 @@ export function actionStepToEditInput(step: ActionStep): ActionStepEditInput {
     instructions: step.instructions ?? "",
     model: step.model ?? "",
     temperature: step.temperature === undefined ? "" : String(step.temperature),
+    confidenceGate: step.confidence_gate === true,
     ...(step.output_schema && { schema: schemaToDraft(step.output_schema) }),
   };
 }
@@ -351,7 +357,7 @@ export function buildActionStepEdit(
   }
   let schema: SchemaNode | undefined;
   if (input.schema) {
-    const built = buildOutputSchema(input.schema, step.step.confidence_gate === true);
+    const built = buildOutputSchema(input.schema, input.confidenceGate);
     if (built.success) schema = built.value;
     else errors.push(...built.errors);
   }
@@ -384,6 +390,10 @@ export function buildActionStepEdit(
   text("instructions", instructions, step.step.instructions);
   field("model", model || undefined, step.step.model);
   field("temperature", temperature, step.step.temperature);
+  // An explicit `confidence_gate: false` stays as written while the box is off.
+  if (input.confidenceGate !== (step.step.confidence_gate === true)) {
+    field("confidence_gate", input.confidenceGate ? true : undefined, step.step.confidence_gate);
+  }
   if (schema !== undefined && step.step.output_schema !== undefined) {
     patch.push(...diffPatch([...step.path, "output_schema"], step.step.output_schema, schema));
   } else field("output_schema", schema, step.step.output_schema);

@@ -202,6 +202,7 @@ describe("buildActionStepEdit", () => {
     instructions: "",
     model: "",
     temperature: "",
+    confidenceGate: false,
     ...change,
   });
   const target = (name: string) => listSteps(load().spec).find((r) => r.name === name)! as never;
@@ -235,6 +236,18 @@ describe("buildActionStepEdit", () => {
     const r = apply("classify", input({ temperature: "0.2", model: "m" })) as { text: string };
     expect(r.text.startsWith("# a spec\n")).toBe(true);
     expect(r.text).toContain("temperature: 0.2 # keep it steady");
+  });
+
+  it("turns the confidence gate on and off (KAM-229), leaving an explicit false as written", () => {
+    const on = apply("classify", input({ confidenceGate: true })) as { text: string };
+    expect(parseSpec(on.text).errors).toEqual([]);
+    expect(on.text).toMatch(/confidence_gate: true/);
+    const off = apply("classify", input()) as { text: string };
+    expect(off.text).toMatch(/confidence_gate: false/);
+    const { spec } = load();
+    const step = listSteps(spec)[0]!;
+    const same = actionStepToEditInput(step.step as never);
+    expect(same.confidenceGate).toBe(false);
   });
 
   it("clears a field when its box is emptied", () => {
