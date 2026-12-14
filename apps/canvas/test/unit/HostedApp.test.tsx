@@ -81,7 +81,7 @@ function installFetch(state: MockState) {
         // session (WorkspaceScreen relies on this instead of set-active).
         state.session = { activeOrganizationId: "w1" };
         return jsonResponse(200, { id: "w1", name: "Acme", slug: "acme-x" });
-      case "POST /api/auth/organization/set-active":
+      case "POST /api/workspaces/active":
         state.session = { activeOrganizationId: "w1" };
         return jsonResponse(200, { id: "w1" });
       case "GET /api/auth/organization/list":

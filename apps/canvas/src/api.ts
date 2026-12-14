@@ -944,8 +944,12 @@ export function createHostedClient(baseUrl = ""): HostedClient {
     },
 
     async setActiveWorkspace(id): Promise<void> {
-      const res = await fetch(auth("/organization/set-active"), jsonInit({ organizationId: id }));
-      if (!res.ok) throw await authError(res, "Failed to switch workspace.");
+      // Not Better Auth's organization/set-active: its membership check reads through a connection that row-level
+      // security blocks, so it refuses real members (KAM-74). This route checks membership in the workspace's scope.
+      const res = await fetch(`${baseUrl}/api/workspaces/active`, jsonInit({ workspaceId: id }));
+      if (!res.ok) {
+        throw new ApiError(await errorMessageFor(res, "Failed to switch workspace."), res.status);
+      }
     },
 
     async listSpecs(): Promise<SpecSummary[]> {
