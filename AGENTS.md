@@ -127,6 +127,7 @@ npm run format:check     # prettier --check .
 npm run typecheck        # tsc --noEmit per package
 npm run test:unit        # fast layer, no infra (unit + unit-web); mirrors the pre-push hook
 npm run test:integration # cross-module layer; integration-db needs Postgres (see ci.yml)
+npm run test:db          # the server's Postgres tests (integration-db) on a throwaway embedded Postgres, no Docker
 npm run test:e2e         # full-stack acceptance (installs and runs generated projects)
 npm run test:e2e:browser # Playwright
 npm test                 # unit + integration

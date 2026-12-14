@@ -23,7 +23,8 @@
     "test:e2e:browser": "playwright test",
     "test": "npm run test:unit && npm run test:integration",
     "prepare": "husky",
-    "pack:release": "npm run build && node scripts/pack-release.mjs"
+    "pack:release": "npm run build && node scripts/pack-release.mjs",
+    "test:db": "node scripts/test-db.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
@@ -38,5 +39,8 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.71.2",
     "vitest": "^5.0.4"
+  },
+  "allowScripts": {
+    "@embedded-postgres/linux-x64@19.0.0-beta.20": true
   }
 }
