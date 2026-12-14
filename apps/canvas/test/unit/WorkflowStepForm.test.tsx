@@ -30,7 +30,9 @@ describe("WorkflowStepForm", () => {
 
     fireEvent.change(screen.getByLabelText("Step ID"), { target: { value: "evaluate_policy" } });
     fireEvent.change(screen.getByLabelText("Action"), { target: { value: "check_knowledge" } });
-    fireEvent.click(screen.getByLabelText("Requires confidence gate"));
+    fireEvent.click(
+      screen.getByLabelText("Pause for a person when the model is not confident enough"),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save step" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
@@ -46,9 +48,11 @@ describe("WorkflowStepForm", () => {
 
     fireEvent.change(screen.getByLabelText("Step ID"), { target: { value: "draft" } });
     fireEvent.change(screen.getByLabelText("Action"), { target: { value: "write" } });
-    fireEvent.change(screen.getByLabelText(/^Instructions/), { target: { value: "Be brief." } });
+    fireEvent.change(screen.getByLabelText(/^How it should behave/), {
+      target: { value: "Be brief." },
+    });
     fireEvent.change(screen.getByLabelText(/^Model/), { target: { value: "small-one" } });
-    fireEvent.change(screen.getByLabelText(/^Temperature/), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText(/^Creativity/), { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: "Save step" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
@@ -68,7 +72,9 @@ describe("WorkflowStepForm", () => {
 
     // Action-only fields are gone once "Condition" is selected.
     expect(screen.queryByLabelText("Action")).toBeNull();
-    expect(screen.queryByLabelText("Requires confidence gate")).toBeNull();
+    expect(
+      screen.queryByLabelText("Pause for a person when the model is not confident enough"),
+    ).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Step ID"), { target: { value: "handle_approval" } });
     fireEvent.change(screen.getByLabelText("If (condition)"), {

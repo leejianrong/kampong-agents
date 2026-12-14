@@ -256,7 +256,9 @@ ops:
     fireEvent.change(within(form).getByLabelText("Action"), {
       target: { value: "check_knowledge" },
     });
-    fireEvent.click(within(form).getByLabelText("Requires confidence gate"));
+    fireEvent.click(
+      within(form).getByLabelText("Pause for a person when the model is not confident enough"),
+    );
     fireEvent.click(within(form).getByText("Save step"));
     await waitFor(() => {
       expect(readFileSync(specPath, "utf8")).toContain("confidence_gate: true");
