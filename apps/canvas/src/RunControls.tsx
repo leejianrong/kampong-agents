@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ActionDescriptor } from "./actions.js";
 import type { RunMode } from "./api.js";
 import { ApprovalModal } from "./ApprovalModal.js";
+import { QuestionModal } from "./QuestionModal.js";
 import { stepAfter } from "./approvalNext.js";
 import { failedItems } from "./runErrors.js";
 import type { RunEntry, RunSession } from "./runSession.js";
@@ -346,6 +347,14 @@ export function RunControls({
             </button>
           </div>
         </div>
+      )}
+
+      {session.question && (
+        <QuestionModal
+          key={`${session.question.runId}:${session.question.problems?.join("|") ?? ""}:${session.question.prompt}`}
+          question={session.question}
+          onAnswer={(text) => void session.answer(text)}
+        />
       )}
 
       {latest?.state.status === "awaiting_approval" && latest.state.pendingApproval && (

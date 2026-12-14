@@ -194,6 +194,15 @@ export interface ApproveRunResponse {
 export type RunEventMessage =
   { type: "state"; state: RunState } | { type: "event"; event: RunEvent; state: RunState };
 
+/** A model step of an `ask` run waiting for a person to answer it (ADR-0069). */
+export interface PendingQuestionDto {
+  runId: string;
+  instructions: string;
+  prompt: string;
+  answerShape?: string;
+  problems?: string[];
+}
+
 export type { PendingApproval, RunEvent, RunState };
 export type { ComponentCatalog, SpecSummary };
 
@@ -470,7 +479,14 @@ export interface ApiClient {
   /** `vars` are values for the spec's `vars` for this run only (KAM-191); the local server applies them, hosted ignores them. */
   startRun(input: string, mode?: RunMode, vars?: Record<string, string>): Promise<StartRunResponse>;
   approveRun(id: string, approved: boolean, reason?: string): Promise<ApproveRunResponse>;
-  subscribeToRunEvents(id: string, onMessage: (message: RunEventMessage) => void): () => void;
+  /** `onQuestion` hears the `ask` question a run is waiting on (null once answered); local server only. */
+  subscribeToRunEvents(
+    id: string,
+    onMessage: (message: RunEventMessage) => void,
+    onQuestion?: (question: PendingQuestionDto | null) => void,
+  ): () => void;
+  /** Gives an `ask` model step its answer (ADR-0069); absent where the server cannot ask. */
+  answerRun?(id: string, answer: string): Promise<{ success: boolean; error?: string }>;
   /** The run's span tree (ADR-0063), or undefined when the server has none (an evicted run, an older server). */
   getRunTrace?(id: string): Promise<RunTrace | undefined>;
   /** Runs the server still holds that are waiting for a decision (KAM-280); absent where the server cannot say. */
@@ -734,12 +750,24 @@ export function createApiClient(baseUrl = ""): ApiClient {
       return (await res.json()) as ApproveRunResponse;
     },
 
-    subscribeToRunEvents(id: string, onMessage: (message: RunEventMessage) => void): () => void {
+    subscribeToRunEvents(
+      id: string,
+      onMessage: (message: RunEventMessage) => void,
+      onQuestion?: (question: PendingQuestionDto | null) => void,
+    ): () => void {
       const source = new EventSource(`${baseUrl}/api/runs/${id}/events`);
       source.onmessage = (message) => {
-        onMessage(JSON.parse(message.data));
+        const data = JSON.parse(message.data) as
+          RunEventMessage | { type: "question"; question: PendingQuestionDto | null };
+        if (data.type === "question") onQuestion?.(data.question);
+        else onMessage(data);
       };
       return () => source.close();
+    },
+
+    async answerRun(id: string, answer: string): Promise<{ success: boolean; error?: string }> {
+      const res = await fetch(`${baseUrl}/api/runs/${id}/answer`, jsonInit({ answer }));
+      return (await res.json()) as { success: boolean; error?: string };
     },
 
     async getRunTrace(id: string): Promise<RunTrace | undefined> {

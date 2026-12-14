@@ -774,8 +774,27 @@ export function createDevServer({
   // KAM-280: the runs waiting for approval, for a canvas that was reloaded mid-decision.
   app.get("/api/runs/pending", async () => ({
     success: true,
-    runs: runManager.listAwaitingApproval(),
+    runs: runManager.listWaiting(),
   }));
+
+  // ADR-0069: the questions that `ask` model steps are waiting on, and the way to answer one.
+  app.get("/api/questions", async () => ({ success: true, questions: runManager.listQuestions() }));
+
+  app.post<{ Params: { id: string }; Body: { answer?: unknown } }>(
+    "/api/runs/:id/answer",
+    async (request, reply) => {
+      const text = request.body?.answer;
+      if (typeof text !== "string" || text.trim() === "") {
+        reply.code(400);
+        return { success: false, error: "answer must be a non-empty string." };
+      }
+      if (!runManager.answer(request.params.id, text)) {
+        reply.code(409);
+        return { success: false, error: "That run has no question waiting for an answer." };
+      }
+      return { success: true };
+    },
+  );
 
   app.get<{ Params: { id: string } }>("/api/runs/:id", async (request, reply) => {
     const run = runManager.get(request.params.id);
@@ -841,7 +860,18 @@ export function createDevServer({
       );
     };
     run.on("event", onEvent);
-    request.raw.on("close", () => run.off("event", onEvent));
+    // ADR-0069: a question waiting on this run, now and as it comes and goes.
+    const now = runManager.questionOf(request.params.id);
+    if (now) reply.raw.write(`data: ${JSON.stringify({ type: "question", question: now })}\n\n`);
+    const onQuestion = (runId: string, question: unknown) => {
+      if (runId !== request.params.id) return;
+      reply.raw.write(`data: ${JSON.stringify({ type: "question", question })}\n\n`);
+    };
+    runManager.questionEvents.on("change", onQuestion);
+    request.raw.on("close", () => {
+      run.off("event", onEvent);
+      runManager.questionEvents.off("change", onQuestion);
+    });
   });
 
   return app;
