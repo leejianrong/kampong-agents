@@ -1,5 +1,11 @@
 import type { FastifyInstance } from "fastify";
-import { loadWithLayout, parseSpec, pinNodePositions, type SpecOp } from "@kampong/spec";
+import {
+  isEmptyWorkflowSpec,
+  loadWithLayout,
+  parseSpec,
+  pinNodePositions,
+  type SpecOp,
+} from "@kampong/spec";
 import type { AuthInstance } from "../auth/config.js";
 import type { DbClient } from "../db/client.js";
 import { authorizeWorkspace } from "../auth/request-context.js";
@@ -59,8 +65,10 @@ export function registerSpecRoutes(app: FastifyInstance, { db, auth }: SpecRoute
 
     // Validate before persisting -- an invalid spec never reaches storage,
     // the same guarantee applyPatchAndSave gives on mutation (PLAN.md S1).
+    // The one exception is a new workflow with no steps yet (KAM-227): stored so the canvas opens on its empty
+    // state, as a local one does. Running and deploying still validate in full.
     const parsed = parseSpec(source);
-    if (!parsed.success) {
+    if (!parsed.success && !isEmptyWorkflowSpec(source)) {
       return reply.code(422).send({ success: false, errors: parsed.errors });
     }
 

@@ -4,6 +4,7 @@ import {
   hasEmptyWorkflow,
   hasPragma,
   isBlankSource,
+  isEmptyWorkflowSpec,
   parseSpec,
 } from "../../src/index.js";
 
@@ -38,5 +39,17 @@ describe("empty-state detection (KAM-196)", () => {
     expect(hasEmptyWorkflow(head)).toBe(false);
     expect(hasEmptyWorkflow("agent: [unclosed")).toBe(false);
     expect(hasEmptyWorkflow("")).toBe(false);
+  });
+});
+
+describe("isEmptyWorkflowSpec (KAM-227)", () => {
+  const head = 'version: "1.0"\nagent:\n  id: a\n  name: A\n  role: r\n  goal: g\n';
+  it("is true when an empty workflow is the only problem", () => {
+    expect(isEmptyWorkflowSpec(`${head}  workflow: []\n`)).toBe(true);
+  });
+  it("is false when the spec has steps, or has other problems too", () => {
+    expect(isEmptyWorkflowSpec(blankSpecSource())).toBe(false);
+    expect(isEmptyWorkflowSpec('version: "1.0"\nagent:\n  id: a\n  workflow: []\n')).toBe(false);
+    expect(isEmptyWorkflowSpec("")).toBe(false);
   });
 });

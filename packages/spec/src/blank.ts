@@ -1,5 +1,6 @@
 import { isSeq, parseDocument } from "yaml";
 import { buildPragmaLine } from "./pragma.js";
+import { parseSpec } from "./parse.js";
 
 // KAM-196: what a new workflow starts as, and how to tell that a spec has nothing in it yet. Shared by the
 // local server (which writes the file on "Start blank") and the hosted canvas, so both start from the same text.
@@ -57,4 +58,18 @@ export function hasEmptyWorkflow(source: string): boolean {
   const workflow = doc.getIn(["agent", "workflow"], true);
   if (isSeq(workflow)) return workflow.items.length === 0;
   return doc.getIn(["agent", "workflow"]) === null;
+}
+
+/**
+ * True when the text is a spec that would validate if it had one step: its only problem is an empty workflow.
+ * A server stores such a text when a new workflow is created, so it opens on the empty state like a local one
+ * (KAM-227); it is never run or deployed, because those validate in full.
+ */
+export function isEmptyWorkflowSpec(source: string): boolean {
+  if (!hasEmptyWorkflow(source)) return false;
+  const parsed = parseSpec(source);
+  if (parsed.success) return false;
+  return parsed.errors.every(
+    (e) => e.path.length === 2 && e.path[0] === "agent" && e.path[1] === "workflow",
+  );
 }
