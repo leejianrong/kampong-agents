@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hasEmptyWorkflow, isEmptyWorkflowSpec } from "@kampong/spec";
 import {
   ApiError,
   createHostedClient,
@@ -297,5 +298,11 @@ describe("starterSpec", () => {
     // The placeholder is only there to satisfy validation; the real key comes
     // from the workspace BYOK store at run time (ADR-0016).
     expect(yaml).toContain("${OPENROUTER_API_KEY}");
+  });
+
+  it("has no steps, so a new hosted workflow opens on the empty state (KAM-227)", () => {
+    const yaml = starterSpec("Support Triage");
+    expect(hasEmptyWorkflow(yaml)).toBe(true);
+    expect(isEmptyWorkflowSpec(yaml)).toBe(true);
   });
 });

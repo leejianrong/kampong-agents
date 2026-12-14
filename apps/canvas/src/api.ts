@@ -849,7 +849,10 @@ function slugify(name: string): string {
   return base ? `${base}-${suffix}` : `workspace-${suffix}`;
 }
 
-/** A minimal, schema-valid starter spec for "new spec" in hosted mode. */
+/**
+ * What "New workflow" creates in hosted mode: the agent with no steps yet, so it opens on the same empty state a
+ * local new workflow does (KAM-227). "Start blank" there writes the one-step starter.
+ */
 export function starterSpec(name: string): string {
   const id = slugify(name).replace(/-/g, "_") || "new_agent";
   return `# yaml-language-server: $schema=../packages/spec/schemas/agent-spec.v1.0.schema.json
@@ -866,10 +869,7 @@ agent:
     provider: openrouter
     name: liquid/lfm-2.5-2.6b:free
     api_key: \${OPENROUTER_API_KEY}
-  workflow:
-    - step: answer
-      action: generate_text
-      inputs: [input]
+  workflow: []
 `;
 }
 

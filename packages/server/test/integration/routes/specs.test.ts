@@ -191,6 +191,31 @@ describe.skipIf(!DATABASE_URL)("Authenticated spec-CRUD routes against a real Po
       expect(list.json().specs).toEqual([]);
     });
 
+    it("stores a new workflow with no steps yet and opens it as unfinished, but never runs it (KAM-227)", async () => {
+      const { cookie } = await newUserWithWorkspace();
+      const empty = VALID_SPEC.replace(/ {2}workflow:[\s\S]*$/, "  workflow: []\n");
+      expect(empty).toContain("workflow: []");
+      const created = await createSpec(cookie, "empty", empty);
+      expect(created.statusCode, created.body).toBe(201);
+      const id = created.json().id as string;
+
+      const loaded = await app.inject({
+        method: "GET",
+        url: `/api/specs/${id}`,
+        headers: { cookie },
+      });
+      expect(loaded.statusCode).toBe(200);
+      expect(loaded.json().source).toBe(empty);
+
+      const run = await app.inject({
+        method: "POST",
+        url: `/api/specs/${id}/runs`,
+        headers: { cookie },
+        payload: { input: "go" },
+      });
+      expect(run.statusCode).toBe(422);
+    });
+
     it("rejects an invalid patch with 422 without bumping the stored spec", async () => {
       const { cookie } = await newUserWithWorkspace();
       const specId = (await createSpec(cookie, "greeter")).json().id;
