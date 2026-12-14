@@ -116,7 +116,12 @@ describe.skipIf(!DATABASE_URL)("Workspace run limits (KAM-323)", () => {
     expect(second.json()).toMatchObject({ success: false, code: "concurrency" });
     expect(second.json().error).toMatch(/already has 1 runs going/);
 
-    // Let the first finish; a new run then fits.
+    // Let the first finish; a new run then fits. Start returns before the run reaches its model call, so wait
+    // for the call to be parked first, or there is nothing to release and the run never ends.
+    for (let i = 0; i < 200 && release.length === 0; i++) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(release.length).toBeGreaterThan(0);
     for (const r of release.splice(0)) r();
     for (let i = 0; i < 200; i++) {
       const res = await app.inject({

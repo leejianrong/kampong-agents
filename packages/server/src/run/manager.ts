@@ -590,7 +590,12 @@ export class HostedRunManager {
   async get(workspaceId: string, id: string): Promise<RunState | undefined> {
     const owned = await this.resolveOwned(workspaceId, id);
     if (!owned) return undefined;
-    return owned.run ? owned.run.getState() : owned.persisted;
+    if (!owned.run) return owned.persisted;
+    const state = owned.run.getState();
+    // A client that sees the run end may start another at once. The concurrency cap counts persisted rows, so
+    // the ending must be persisted before it is reported, or that next start is refused for a run that is over.
+    if (TERMINAL_STATUSES.has(state.status)) await this.persistTails.get(id);
+    return state;
   }
 
   /**
