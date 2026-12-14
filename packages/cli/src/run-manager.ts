@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { EventEmitter } from "node:events";
 import { existsSync } from "node:fs";
 import {
   AgentRun,
   createAgentRun,
   createMastraModelClient,
   createTraceRecorder,
+  describeAnswerShape,
   DEFAULT_STATE_DB_PATH,
   listPendingApprovals,
   SqliteStateStore,
@@ -12,6 +14,7 @@ import {
   postApprovalRequest,
   resolveEnvValue,
   SlackApiError,
+  type AskQuestion,
   type ComponentDispatcher,
   type ModelClient,
   type RunEvent,
@@ -142,8 +145,29 @@ export interface IgnoredTrigger {
 }
 const MAX_IGNORED = 100;
 
+/** A model step of an `ask` run waiting for its answer (ADR-0069): what a model would see, as the canvas shows it. */
+export interface PendingQuestion {
+  runId: string;
+  instructions: string;
+  prompt: string;
+  /** The shape the answer must fit, in words, when the step wants structured output. */
+  answerShape?: string;
+  /** What was wrong with the previous answer, when the person is being asked again. */
+  problems?: string[];
+}
+
+interface ParkedQuestion {
+  question: PendingQuestion;
+  resolve: (answer: string) => void;
+}
+
 export class RunManager {
   private readonly runs = new Map<string, AgentRun>();
+  // ADR-0069: a model step on the `ask` provider waits here for a person. The run itself stays `running`.
+  private readonly questions = new Map<string, ParkedQuestion>();
+  private readonly runIds = new WeakMap<AgentRun, { id?: string }>();
+  /** Emits `(runId, question | null)` as a run's question appears and is answered. */
+  readonly questionEvents = new EventEmitter();
   private readonly ignored: IgnoredTrigger[] = [];
   // ADR-0063: each run has a recorder that builds its trace from the run's events; it goes when the run does.
   private readonly recorders = new WeakMap<AgentRun, TraceRecorder>();
@@ -215,10 +239,14 @@ export class RunManager {
     const env = this.options.env ?? process.env;
     // The model client is built here, rather than inside createAgentRun, so the recorder can wrap it and read
     // its token counts. Replay and test seams supply their own client and report no tokens.
+    const slot: { id?: string } = {};
     const model =
       replay?.model ??
       this.options.createModel?.(spec) ??
-      createMastraModelClient(spec, env, { onUsage: recorder.reportUsage });
+      createMastraModelClient(spec, env, {
+        onUsage: recorder.reportUsage,
+        ask: (question) => this.park(slot, question),
+      });
     const run = createAgentRun(spec, {
       env: this.options.env,
       fetchImpl: this.options.fetchImpl,
@@ -240,7 +268,45 @@ export class RunManager {
     });
     recorder.attach(run);
     this.recorders.set(run, recorder);
+    this.runIds.set(run, slot);
     return run;
+  }
+
+  /** Parks an `ask` model step until `answer` is called for its run. One question per run at a time. */
+  private park(slot: { id?: string }, question: AskQuestion): Promise<string> {
+    const runId = slot.id;
+    if (!runId) return Promise.reject(new Error("The run is not registered yet."));
+    const pending: PendingQuestion = {
+      runId,
+      instructions: question.instructions,
+      prompt: question.prompt,
+      ...(question.schema && { answerShape: describeAnswerShape(question.schema) }),
+      ...(question.problems && { problems: question.problems }),
+    };
+    return new Promise<string>((resolve) => {
+      this.questions.set(runId, { question: pending, resolve });
+      this.questionEvents.emit("change", runId, pending);
+    });
+  }
+
+  /** The question a run is waiting on, if any. */
+  questionOf(runId: string): PendingQuestion | undefined {
+    return this.questions.get(runId)?.question;
+  }
+
+  /** Every question waiting, oldest first, for a canvas that was reloaded. */
+  listQuestions(): PendingQuestion[] {
+    return [...this.questions.values()].map((q) => q.question);
+  }
+
+  /** Gives a waiting run its answer. False when the run has no question waiting. */
+  answer(runId: string, text: string): boolean {
+    const parked = this.questions.get(runId);
+    if (!parked) return false;
+    this.questions.delete(runId);
+    this.questionEvents.emit("change", runId, null);
+    parked.resolve(text);
+    return true;
   }
 
   /** The run's trace so far (ADR-0063), or undefined for an unknown or evicted run. */
@@ -288,6 +354,8 @@ export class RunManager {
   /** Adds a run to the map under a fresh id and wires its eviction and Slack notification hooks. */
   private register(spec: AgentSpec, run: AgentRun): string {
     const id = randomUUID();
+    const slot = this.runIds.get(run);
+    if (slot) slot.id = id;
     this.track(id, spec.agent.trigger?.type ?? "run", run);
     run.on("event", (event: RunEvent) => {
       if (TERMINAL_EVENT_TYPES.has(event.type)) this.scheduleEviction(id);
@@ -352,6 +420,13 @@ export class RunManager {
     return [...this.runs]
       .map(([id, run]) => ({ id, state: run.getState() }))
       .filter(({ state }) => state.status === "awaiting_approval");
+  }
+
+  /** Runs waiting for a person, for an approval or an `ask` answer (ADR-0069), oldest first. */
+  listWaiting(): { id: string; state: RunState }[] {
+    return [...this.runs]
+      .map(([id, run]) => ({ id, state: run.getState() }))
+      .filter(({ id, state }) => state.status === "awaiting_approval" || this.questions.has(id));
   }
 
   /** Resolves a pending approval by run id -- the one place both the HTTP route and eviction bookkeeping route through. */

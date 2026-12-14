@@ -4360,6 +4360,17 @@ select.md3-text-field {
   margin: 0;
   color: var(--md-sys-color-on-surface-variant);
 }
+.md3-question__text {
+  margin: 0;
+  max-height: 10rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  padding: 0.5rem;
+  border-radius: var(--md-sys-shape-corner-small, 8px);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+}
+
 .md3-approval__message {
   margin: 0;
   white-space: pre-line;

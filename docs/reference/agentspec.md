@@ -349,8 +349,13 @@ answer is one line per model step on stdin, so a coding agent can answer by pipi
 does not fit its schema is refused with the problems listed and the step asks again.
 
 With `--model record` the answers are saved as model fixtures, so the next run in Replay (`--model replay`, or the
-canvas's Replay) needs nobody. `kampong dev` and the hosted server cannot ask yet: a run of such a spec there says so
-and fails. Answering in the canvas, over HTTP, and on the hosted server are planned (ADR-0069, KAM-363).
+canvas's Replay) needs nobody.
+
+In `kampong dev` the canvas shows the question in a dialog, with the instructions, the prompt and the answer shape,
+and takes the answer in a box; a reloaded canvas finds a question still waiting. The same thing works over HTTP, so a
+coding agent can answer: `GET /api/questions` lists what is waiting and `POST /api/runs/:id/answer` with
+`{ "answer": "…" }` answers one. The hosted server cannot ask yet: a run of such a spec there says so and fails
+(ADR-0069, KAM-363, KAM-367).
 
 ## `agent.tools[]`
 

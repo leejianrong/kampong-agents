@@ -2,6 +2,7 @@ import { describeRunWith } from "./runWith.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   ApiClient,
+  PendingQuestionDto,
   RunEventMessage,
   RunTrace,
   RunMode,
@@ -82,6 +83,9 @@ export interface RunSession {
   /** A Replay run (recorded fixtures, nothing sent), whatever mode is chosen; null when this spec has no fixtures or a run is on. */
   replayNow: (() => void) | null;
   decide: (approved: boolean, reason?: string) => Promise<void>;
+  /** The `ask` question the latest run is waiting on (ADR-0069), or null. */
+  question: PendingQuestionDto | null;
+  answer: (text: string) => Promise<void>;
   /** Reads a run's span tree (ADR-0063); absent when the server cannot give one. */
   fetchTrace: ((id: string) => Promise<RunTrace | undefined>) | undefined;
 }
@@ -118,6 +122,7 @@ export function useRunSession(
   const [starting, setStarting] = useState(false);
   const [runs, setRuns] = useState<RunEntry[]>([]);
   const [viewedId, setViewedId] = useState<string | null>(null);
+  const [question, setQuestion] = useState<PendingQuestionDto | null>(null);
   const unsubscribeRef = useRef<(() => void) | null>(null);
   const trackerRef = useRef(tracker);
   trackerRef.current = tracker;
@@ -223,10 +228,15 @@ export function useRunSession(
     update(id, first);
 
     unsubscribeRef.current?.();
-    unsubscribeRef.current = api.subscribeToRunEvents(id, (message) => {
-      update(id, message);
-      trackerRef.current.publish(id, message);
-    });
+    setQuestion(null);
+    unsubscribeRef.current = api.subscribeToRunEvents(
+      id,
+      (message) => {
+        update(id, message);
+        trackerRef.current.publish(id, message);
+      },
+      (asked) => setQuestion(asked),
+    );
   }
 
   // KAM-280: a reload loses this session's runs, not the server's. A run still waiting for a decision is taken up
@@ -309,6 +319,13 @@ export function useRunSession(
     }
   }
 
+  async function answer(text: string) {
+    if (!latest || !api.answerRun) return;
+    const result = await api.answerRun(latest.id, text);
+    if (result.success) setQuestion(null);
+    else setError(result.error ?? "Failed to send the answer.");
+  }
+
   function runLive() {
     if (!canRun) return;
     setMode("live");
@@ -326,6 +343,8 @@ export function useRunSession(
   return {
     options,
     optionsPending,
+    question: latest && question?.runId === latest.id ? question : null,
+    answer,
     mode,
     setMode,
     canChoose,
