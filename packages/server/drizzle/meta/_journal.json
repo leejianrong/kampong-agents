@@ -169,6 +169,13 @@
       "when": 1797251820580,
       "tag": "0023_run_pending_question",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797274551672,
+      "tag": "0024_retire_workspace_bootstrap",
+      "breakpoints": true
     }
   ]
 }

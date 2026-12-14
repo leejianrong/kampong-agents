@@ -64,7 +64,7 @@ describe.skipIf(!DATABASE_URL)("BYOK key-management routes against a real Postgr
 
     const create = await app.inject({
       method: "POST",
-      url: "/api/auth/organization/create",
+      url: "/api/workspaces",
       headers: { cookie, origin: "http://localhost:3000" },
       payload: { name: "WS", slug: `ws-${randomUUID()}` },
     });

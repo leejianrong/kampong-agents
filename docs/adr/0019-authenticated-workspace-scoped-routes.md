@@ -4,6 +4,8 @@
 - Date: 2026-09-15
 - Deciders: Jian (product owner)
 
+> **Update (KAM-71, 2026-12-15):** section 4's deferred retirement is done. See ADR-0018's update note.
+
 ## Context
 
 KAN-1225 (ADR-0014) put `FORCE ROW LEVEL SECURITY` on `specs`, `layouts`, and

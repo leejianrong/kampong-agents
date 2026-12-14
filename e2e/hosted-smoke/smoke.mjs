@@ -49,11 +49,11 @@ class Tenant {
     this.cookie = (res.headers.getSetCookie?.() ?? [res.headers.get("set-cookie") ?? ""])
       .map((c) => c.split(";")[0])
       .join("; ");
-    const org = await this.req("POST", "/api/auth/organization/create", {
+    const org = await this.req("POST", "/api/workspaces", {
       name: this.name,
       slug: `${this.name}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
     });
-    if (org.status !== 200)
+    if (org.status !== 201)
       throw new Error(`create workspace for ${this.name} failed: ${org.text}`);
     return this;
   }

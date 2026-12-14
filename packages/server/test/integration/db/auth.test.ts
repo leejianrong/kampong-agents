@@ -21,17 +21,8 @@ import { workspaceMembers, workspaces } from "../../../src/db/schema.js";
 //     npm run test:integration --workspace=packages/server
 //   docker stop kampong-pg-test
 //
-// A real, verified, and load-bearing finding this suite encodes as a
-// regression test (see the "organization create" describe block below and
-// drizzle/0004_workspace_members_bootstrap_insert.sql's own extensive
-// comment for the full story): KAN-1225's FORCE ROW LEVEL SECURITY on
-// `workspace_members`, left exactly as that card merged it, makes Better
-// Auth's own `/organization/create` endpoint impossible to use at all --
-// its member-row insert has no knowledge of this project's
-// `app.workspace_id` session-variable convention. This card adds a narrow,
-// additive second policy (0004) plus a `workspaces.member_count`-tracking
-// trigger to make organization creation possible without loosening
-// KAN-1225's own policy or its guarantees for every other write path.
+// Workspace creation goes through POST /api/workspaces (KAM-71), which inserts the owner row inside the new
+// workspace's scope; Better Auth's own organization/create is disabled, and no bootstrap RLS exception remains.
 
 const DATABASE_URL = process.env["DATABASE_URL"];
 
@@ -195,7 +186,7 @@ describe.skipIf(!DATABASE_URL)("Better Auth HTTP endpoints against a real Postgr
     });
   });
 
-  describe("organization creation maps onto the existing workspaces/workspace_members tables", () => {
+  describe("workspace creation (POST /api/workspaces) maps onto the workspaces/workspace_members tables", () => {
     async function signUpAndGetCookie(): Promise<{ cookie: string; userId: string }> {
       const email = uniqueEmail();
       const response = await signUp(email, "correct-horse-battery-staple");
@@ -205,45 +196,34 @@ describe.skipIf(!DATABASE_URL)("Better Auth HTTP endpoints against a real Postgr
       return { cookie: cookieHeader.split(";")[0]!, userId: response.json().user.id };
     }
 
-    it("creating an organization writes a real row to the existing `workspaces` table (verified via raw SQL, not just Better Auth's own API)", async () => {
+    function createWorkspace(cookie: string, payload: Record<string, unknown>) {
+      return app.inject({
+        method: "POST",
+        url: "/api/workspaces",
+        headers: { cookie, origin: "http://localhost:3000" },
+        payload,
+      });
+    }
+
+    it("writes a workspaces row and an owner member row, read back with raw SQL", async () => {
       const { cookie, userId } = await signUpAndGetCookie();
       const slug = `test-workspace-${randomUUID()}`;
 
-      const response = await app.inject({
-        method: "POST",
-        url: "/api/auth/organization/create",
-        headers: { cookie, origin: "http://localhost:3000" },
-        payload: { name: "Test Workspace", slug },
-      });
+      const response = await createWorkspace(cookie, { name: "Test Workspace", slug });
 
-      expect(response.statusCode).toBe(200);
+      expect(response.statusCode).toBe(201);
       const body = response.json();
       expect(body.slug).toBe(slug);
       createdWorkspaceIds.push(body.id);
 
-      // Raw SQL against the pool, deliberately not going back through
-      // Better Auth's own API or Drizzle's query builder for this
-      // assertion -- proving the row really landed in the same
-      // `workspaces` table PgSpecRepository/KAN-1225's RLS policies
-      // already depend on, with the shape this project's other code
-      // expects (a genuine uuid id). `workspaces` has no RLS at all
-      // (ADR-0014), so this plain query needs no scoping.
+      // `workspaces` has no RLS (ADR-0014), so a plain query sees it.
       const { rows } = await pool.query<{ id: string; name: string; slug: string }>(
         `SELECT id, name, slug FROM workspaces WHERE id = $1`,
         [body.id],
       );
       expect(rows).toEqual([{ id: body.id, name: "Test Workspace", slug }]);
 
-      // `workspace_members` DOES have RLS (KAN-1225, FORCE ROW LEVEL
-      // SECURITY) -- a plain, unscoped `pool.query` here would correctly
-      // see zero rows regardless of whether the insert actually happened
-      // (confirmed empirically while writing this test: the response
-      // body above already includes the real inserted member row, proving
-      // the write succeeded, while an unscoped read of it still comes back
-      // empty -- RLS doing exactly its job). So this raw-SQL check, like
-      // `withWorkspaceScope`, sets `app.workspace_id` itself before
-      // reading -- still real SQL against the real table, not going
-      // through Drizzle or PgSpecRepository, just correctly scoped.
+      // `workspace_members` is under FORCE RLS, so this read sets `app.workspace_id` itself.
       const client = await pool.connect();
       let memberRows: { workspace_id: string; user_id: string; role: string }[];
       try {
@@ -264,140 +244,67 @@ describe.skipIf(!DATABASE_URL)("Better Auth HTTP endpoints against a real Postgr
       expect(memberRows).toEqual([{ workspace_id: body.id, user_id: userId, role: "owner" }]);
     });
 
-    it("the bootstrap-insert policy closes after the first member -- a second, unscoped member insert into the same workspace is still rejected by RLS", async () => {
+    it("makes the new workspace the session's active one, so the next scoped request works", async () => {
       const { cookie } = await signUpAndGetCookie();
-      const { userId: secondUserId } = await signUpAndGetCookie();
-      const slug = `test-workspace-${randomUUID()}`;
-      const createResponse = await app.inject({
+      const response = await createWorkspace(cookie, { name: "Active Test" });
+      createdWorkspaceIds.push(response.json().id);
+
+      const session = await app.inject({
+        method: "GET",
+        url: "/api/auth/get-session",
+        headers: { cookie },
+      });
+      expect(session.json().session.activeOrganizationId).toBe(response.json().id);
+    });
+
+    it("derives a slug from the name when none is given, and refuses a taken one", async () => {
+      const { cookie } = await signUpAndGetCookie();
+      const derived = await createWorkspace(cookie, { name: "My Team" });
+      expect(derived.statusCode).toBe(201);
+      expect(derived.json().slug).toMatch(/^my-team-[0-9a-f]{6}$/);
+      createdWorkspaceIds.push(derived.json().id);
+
+      const dup = await createWorkspace(cookie, { name: "Other", slug: derived.json().slug });
+      expect(dup.statusCode).toBe(409);
+    });
+
+    it("rejects an anonymous request, a missing name and a malformed slug", async () => {
+      const anonymous = await app.inject({
+        method: "POST",
+        url: "/api/workspaces",
+        headers: { origin: "http://localhost:3000" },
+        payload: { name: "x" },
+      });
+      expect(anonymous.statusCode).toBe(401);
+
+      const { cookie } = await signUpAndGetCookie();
+      expect((await createWorkspace(cookie, { name: "  " })).statusCode).toBe(400);
+      expect((await createWorkspace(cookie, { name: "x", slug: "Bad Slug" })).statusCode).toBe(400);
+    });
+
+    it("Better Auth's own organization/create is disabled, so nothing can create a workspace around the scoped path", async () => {
+      const { cookie } = await signUpAndGetCookie();
+      const response = await app.inject({
         method: "POST",
         url: "/api/auth/organization/create",
         headers: { cookie, origin: "http://localhost:3000" },
-        payload: { name: "Second Member Test", slug },
+        payload: { name: "Nope", slug: `nope-${randomUUID()}` },
       });
-      const workspaceId = createResponse.json().id;
-      createdWorkspaceIds.push(workspaceId);
+      expect(response.statusCode).toBe(404);
+    });
 
-      // A second member row (a real, already-signed-up user -- so this
-      // can only fail on RLS, not an incidental FK violation) inserted
-      // with no `app.workspace_id` session variable set at all (exactly
-      // the "some code path forgot to scope" failure mode KAN-1225's own
-      // policy exists to guard against) -- this must still be rejected:
-      // the bootstrap policy this card adds only ever admits a
-      // workspace's *first* member row.
+    it("there is no bootstrap exception: an unscoped member insert into a brand-new empty workspace is refused by RLS", async () => {
+      const { userId } = await signUpAndGetCookie();
+      const [empty] = await db
+        .insert(workspaces)
+        .values({ name: "Empty", slug: `empty-${randomUUID()}` })
+        .returning();
+      createdWorkspaceIds.push(empty!.id);
+
       await expectRejectionCause(
-        db.insert(workspaceMembers).values({
-          workspaceId,
-          userId: secondUserId,
-          role: "owner",
-        }),
+        db.insert(workspaceMembers).values({ workspaceId: empty!.id, userId, role: "owner" }),
         /row-level security/i,
       );
-    });
-  });
-
-  describe("member_count is monotonic non-decreasing (guards the 0004 bootstrap window)", () => {
-    // KAN-1226 (ADR-0018, drizzle/0005_guard_member_count_monotonic.sql):
-    // the BEFORE UPDATE trigger on `workspaces` that converts "nothing ever
-    // lowers member_count" from a convention into a database-enforced
-    // guarantee. Without it, `UPDATE workspaces SET member_count = 0` on an
-    // already-populated workspace would reopen 0004's bootstrap-insert
-    // policy, letting an unscoped `role = 'owner'` insert into someone
-    // else's workspace. `workspaces` has no RLS (ADR-0014), so these raw
-    // pool queries need no `app.workspace_id` scoping.
-
-    async function insertBareWorkspace(memberCount = 0): Promise<string> {
-      const slug = `guard-test-${randomUUID()}`;
-      const { rows } = await pool.query<{ id: string }>(
-        `INSERT INTO workspaces (name, slug, member_count) VALUES ($1, $2, $3) RETURNING id`,
-        ["Guard Test", slug, memberCount],
-      );
-      const id = rows[0]!.id;
-      createdWorkspaceIds.push(id);
-      return id;
-    }
-
-    /** Raw pg errors (via `pool.query`, not Drizzle) surface the RAISE message directly on `.message`, with no `.cause` wrapping -- so this is the raw counterpart to `expectRejectionCause`. */
-    async function expectRawRejection(promise: Promise<unknown>, pattern: RegExp): Promise<void> {
-      let caught: unknown;
-      try {
-        await promise;
-      } catch (err) {
-        caught = err;
-      }
-      expect(caught).toBeInstanceOf(Error);
-      expect((caught as Error).message).toMatch(pattern);
-    }
-
-    it("permits an increment (the legitimate `bump_workspace_member_count` motion)", async () => {
-      const id = await insertBareWorkspace(0);
-      await pool.query(`UPDATE workspaces SET member_count = member_count + 1 WHERE id = $1`, [id]);
-      const { rows } = await pool.query<{ member_count: number }>(
-        `SELECT member_count FROM workspaces WHERE id = $1`,
-        [id],
-      );
-      expect(rows[0]!.member_count).toBe(1);
-    });
-
-    it("permits an UPDATE that leaves member_count unchanged (e.g. a name/slug edit)", async () => {
-      const id = await insertBareWorkspace(1);
-      await pool.query(`UPDATE workspaces SET name = $2 WHERE id = $1`, [id, "Renamed"]);
-      const { rows } = await pool.query<{ member_count: number; name: string }>(
-        `SELECT member_count, name FROM workspaces WHERE id = $1`,
-        [id],
-      );
-      expect(rows[0]).toEqual({ member_count: 1, name: "Renamed" });
-    });
-
-    it("rejects an UPDATE that lowers member_count, leaving the row untouched", async () => {
-      const id = await insertBareWorkspace(2);
-      await expectRawRejection(
-        pool.query(`UPDATE workspaces SET member_count = 1 WHERE id = $1`, [id]),
-        /member_count may only increase/i,
-      );
-      const { rows } = await pool.query<{ member_count: number }>(
-        `SELECT member_count FROM workspaces WHERE id = $1`,
-        [id],
-      );
-      expect(rows[0]!.member_count).toBe(2);
-    });
-
-    it("a populated workspace cannot be reset to member_count = 0, so the bootstrap window cannot be reopened", async () => {
-      // Go through the real org-create path so member_count reaches 1 via
-      // the actual `bump_workspace_member_count` trigger, exactly as a live
-      // workspace does -- then prove the reset that would reopen 0004's
-      // policy is refused.
-      const email = uniqueEmail();
-      const signUpResponse = await signUp(email, "correct-horse-battery-staple");
-      const setCookie = signUpResponse.headers["set-cookie"];
-      const cookieHeader = Array.isArray(setCookie) ? setCookie[0] : setCookie;
-      const cookie = cookieHeader!.split(";")[0]!;
-      const slug = `guard-reopen-${randomUUID()}`;
-      const createResponse = await app.inject({
-        method: "POST",
-        url: "/api/auth/organization/create",
-        headers: { cookie, origin: "http://localhost:3000" },
-        payload: { name: "Reopen Test", slug },
-      });
-      const workspaceId = createResponse.json().id;
-      createdWorkspaceIds.push(workspaceId);
-
-      // Sanity: the bump trigger ran, so the window is already closed by count.
-      const before = await pool.query<{ member_count: number }>(
-        `SELECT member_count FROM workspaces WHERE id = $1`,
-        [workspaceId],
-      );
-      expect(before.rows[0]!.member_count).toBe(1);
-
-      await expectRawRejection(
-        pool.query(`UPDATE workspaces SET member_count = 0 WHERE id = $1`, [workspaceId]),
-        /member_count may only increase/i,
-      );
-
-      const after = await pool.query<{ member_count: number }>(
-        `SELECT member_count FROM workspaces WHERE id = $1`,
-        [workspaceId],
-      );
-      expect(after.rows[0]!.member_count).toBe(1);
     });
   });
 });

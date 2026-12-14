@@ -90,7 +90,7 @@ describe.skipIf(!DATABASE_URL)("Deployment routes against a real Postgres", () =
     const cookie = (Array.isArray(setCookie) ? setCookie[0] : setCookie)!.split(";")[0]!;
     const create = await app.inject({
       method: "POST",
-      url: "/api/auth/organization/create",
+      url: "/api/workspaces",
       headers: { cookie, origin: "http://localhost:3000" },
       payload: { name: "WS", slug: `ws-${randomUUID()}` },
     });
