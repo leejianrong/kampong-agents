@@ -41,3 +41,5 @@ answers in its own store. Kampong already has both halves: model record and repl
 ## Not decided
 
 The provider name, an MCP surface for coding agents, and whether hosted offers `ask` at all.
+
+Update 2026-12-14: hosted offers `ask` (KAM-367, decided by Jian through the controller session). A workspace member who may resolve approvals answers in the canvas; the question is stored on the run's row and the replica running the step polls it, so any replica can take the answer. The run's time limit stops while it waits, it holds no concurrency slot, and it fails visibly after 7 days without an answer.

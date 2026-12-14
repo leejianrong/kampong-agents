@@ -306,3 +306,43 @@ describe("starterSpec", () => {
     expect(isEmptyWorkflowSpec(yaml)).toBe(true);
   });
 });
+
+describe("hosted ask questions (ADR-0069, KAM-367)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("tells the caller about a waiting question, and sends the answer to the run's answer route", async () => {
+    type FakeSource = { onmessage?: (m: { data: string }) => void; close: () => void };
+    const sources: FakeSource[] = [];
+    vi.stubGlobal(
+      "EventSource",
+      class {
+        onmessage?: (m: { data: string }) => void;
+        close() {}
+        constructor() {
+          sources.push(this);
+        }
+      },
+    );
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ success: true })));
+    vi.stubGlobal("fetch", fetchMock);
+    const client = createHostedSpecClient("", "s1");
+    const questions: unknown[] = [];
+    const messages: unknown[] = [];
+    client.subscribeToRunEvents(
+      "r1",
+      (m) => messages.push(m),
+      (q) => questions.push(q),
+    );
+    sources[0]!.onmessage!({
+      data: JSON.stringify({ type: "question", question: { instructions: "i", prompt: "p" } }),
+    });
+    sources[0]!.onmessage!({ data: JSON.stringify({ type: "question", question: null }) });
+    expect(questions).toEqual([{ instructions: "i", prompt: "p", runId: "r1" }, null]);
+    expect(messages).toEqual([]);
+
+    expect(await client.answerRun!("r1", "green")).toEqual({ success: true });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/runs/r1/answer");
+    expect(JSON.parse(init.body as string)).toEqual({ answer: "green" });
+  });
+});

@@ -261,8 +261,31 @@ export function registerRunRoutes(
     };
     run.on("event", onEvent);
     const stopHeartbeat = startHeartbeat(reply.raw);
+    // ADR-0069: a model step of an `ask` run waiting for a person. It is on the run's row, so the stream looks
+    // there and tells the canvas when it appears or goes (any replica can have taken the answer).
+    let lastQuestion: string | undefined;
+    const watchQuestion = async () => {
+      try {
+        const question = await manager.questionOf(ctx.workspaceId, request.params.id);
+        const key = JSON.stringify(question ?? null);
+        if (key === lastQuestion || (lastQuestion === undefined && question === undefined)) {
+          lastQuestion ??= key;
+          return;
+        }
+        lastQuestion = key;
+        reply.raw.write(
+          `data: ${JSON.stringify({ type: "question", question: question ?? null })}\n\n`,
+        );
+      } catch {
+        // The next look tries again; the run's own events are unaffected.
+      }
+    };
+    void watchQuestion();
+    const questionTimer = setInterval(() => void watchQuestion(), 1500);
+    questionTimer.unref?.();
     request.raw.on("close", () => {
       run.off("event", onEvent);
+      clearInterval(questionTimer);
       stopHeartbeat();
     });
   });
@@ -299,6 +322,37 @@ export function registerRunRoutes(
         // live) -- a conflict with the run's current state, not a 500.
         return reply.code(409).send({ success: false, error: (err as Error).message });
       }
+    },
+  );
+
+  // GET /api/runs/:id/question -- the `ask` model step this run is waiting on, or null (ADR-0069, KAM-367).
+  app.get<{ Params: { id: string } }>("/api/runs/:id/question", async (request, reply) => {
+    const ctx = await authorizeWorkspace(auth, db, request, reply, "run:read");
+    if (!ctx) return reply;
+    const question = await manager.questionOf(ctx.workspaceId, request.params.id);
+    return { success: true, question: question ?? null };
+  });
+
+  // POST /api/runs/:id/answer -- answers the model step of an `ask` run (ADR-0069, KAM-367). Any workspace member
+  // who may resolve approvals may answer. The replica running the step picks the answer up.
+  app.post<{ Params: { id: string }; Body: { answer?: unknown } }>(
+    "/api/runs/:id/answer",
+    async (request, reply) => {
+      const ctx = await authorizeWorkspace(auth, db, request, reply, "approval:resolve");
+      if (!ctx) return reply;
+      const text = request.body?.answer;
+      if (typeof text !== "string" || text.trim() === "") {
+        return reply
+          .code(400)
+          .send({ success: false, error: "answer must be a non-empty string." });
+      }
+      const taken = await manager.answer(ctx.workspaceId, request.params.id, text);
+      if (!taken) {
+        return reply
+          .code(409)
+          .send({ success: false, error: "That run has no question waiting for an answer." });
+      }
+      return { success: true };
     },
   );
 }
