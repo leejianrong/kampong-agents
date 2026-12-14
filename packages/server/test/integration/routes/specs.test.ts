@@ -96,11 +96,11 @@ describe.skipIf(!DATABASE_URL)("Authenticated spec-CRUD routes against a real Po
 
     const create = await app.inject({
       method: "POST",
-      url: "/api/auth/organization/create",
+      url: "/api/workspaces",
       headers: { cookie, origin: "http://localhost:3000" },
       payload: { name: "WS", slug: `ws-${randomUUID()}` },
     });
-    expect(create.statusCode).toBe(200);
+    expect(create.statusCode).toBe(201);
     const workspaceId = create.json().id;
     createdWorkspaceIds.push(workspaceId);
     return { cookie, userId, workspaceId };

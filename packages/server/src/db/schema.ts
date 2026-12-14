@@ -70,18 +70,6 @@ export const workspaces = pgTable("workspaces", {
   logo: text("logo"),
   metadata: text("metadata"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  // KAN-1226: maintained by the `workspace_members_bump_member_count`
-  // trigger (drizzle/0004_workspace_members_bootstrap_insert.sql), never
-  // written directly by application code. Exists solely so
-  // `workspace_members`'s own bootstrap-insert RLS policy can ask "does
-  // this workspace already have a member?" without querying
-  // `workspace_members` itself (which, under `FORCE ROW LEVEL SECURITY`,
-  // would recurse into evaluating that same policy again -- verified
-  // empirically while building this card, see that migration's own
-  // comment for the full reasoning and the dead ends ruled out first).
-  // `workspaces` has no RLS at all, so this column's own reads are never
-  // policy-gated.
-  memberCount: integer("member_count").notNull().default(0),
 });
 
 export const workspaceMembers = pgTable(

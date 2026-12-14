@@ -101,7 +101,6 @@ describe.skipIf(!DATABASE_URL)("drizzle migrations against a real Postgres", () 
       { column_name: "slug", data_type: "text" },
       { column_name: "logo", data_type: "text" },
       { column_name: "metadata", data_type: "text" },
-      { column_name: "member_count", data_type: "integer" },
     ]);
   });
 

@@ -76,11 +76,11 @@ function installFetch(state: MockState) {
       case "POST /api/auth/sign-out":
         state.session = null;
         return jsonResponse(200, {});
-      case "POST /api/auth/organization/create":
-        // Better Auth's organization/create stamps the new org active on the
-        // session (WorkspaceScreen relies on this instead of set-active).
+      case "POST /api/workspaces":
+        // POST /api/workspaces stamps the new workspace active on the session (WorkspaceScreen relies on this
+        // instead of set-active).
         state.session = { activeOrganizationId: "w1" };
-        return jsonResponse(200, { id: "w1", name: "Acme", slug: "acme-x" });
+        return jsonResponse(201, { id: "w1", name: "Acme", slug: "acme-x" });
       case "POST /api/workspaces/active":
         state.session = { activeOrganizationId: "w1" };
         return jsonResponse(200, { id: "w1" });

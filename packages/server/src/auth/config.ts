@@ -56,6 +56,11 @@ export function createAuth(db: DbClient, env: NodeJS.ProcessEnv = process.env) {
     baseURL: getAuthBaseUrl(env),
     secret: getAuthSecret(env),
 
+    // KAM-71: workspaces are created by POST /api/workspaces (routes/workspaces.ts), which inserts the owner row
+    // inside the new workspace's scope. This endpoint's member insert runs unscoped and RLS would refuse it,
+    // leaving a workspace with no owner.
+    disabledPaths: ["/organization/create"],
+
     database: drizzleAdapter(db, {
       provider: "pg",
       // Explicit model->table map (not the adapter's `db._.fullSchema`

@@ -140,7 +140,7 @@ describe.skipIf(!DATABASE_URL)("Workspace roles on every route (KAM-328)", () =>
     cookies["admin"] = await signUp();
     const create = await app.inject({
       method: "POST",
-      url: "/api/auth/organization/create",
+      url: "/api/workspaces",
       headers: { cookie: cookies["admin"], origin: "http://localhost:3000" },
       payload: { name: "WS", slug: `ws-${randomUUID()}` },
     });

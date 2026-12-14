@@ -835,7 +835,7 @@ async function authError(res: Response, fallback: string): Promise<Error> {
   return new ApiError(fallback, res.status);
 }
 
-// A slug Better Auth's organization/create accepts (`z.string().min(1)`),
+// A slug POST /api/workspaces accepts (lowercase letters, digits, dashes),
 // derived from the workspace name so the user never has to supply one. A
 // random suffix keeps two same-named workspaces from colliding on the unique
 // slug (the create endpoint rejects a duplicate).
@@ -935,10 +935,7 @@ export function createHostedClient(baseUrl = ""): HostedClient {
     },
 
     async createWorkspace(name): Promise<Workspace> {
-      const res = await fetch(
-        auth("/organization/create"),
-        jsonInit({ name, slug: slugify(name) }),
-      );
+      const res = await fetch(`${baseUrl}/api/workspaces`, jsonInit({ name, slug: slugify(name) }));
       if (!res.ok) throw await authError(res, "Failed to create the workspace.");
       return (await res.json()) as Workspace;
     },

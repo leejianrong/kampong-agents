@@ -63,7 +63,7 @@ describe.skipIf(!DATABASE_URL)("Switching workspace (KAM-74)", () => {
   async function createWorkspace(cookie: string): Promise<string> {
     const res = await app.inject({
       method: "POST",
-      url: "/api/auth/organization/create",
+      url: "/api/workspaces",
       headers: { cookie, origin: "http://localhost:3000" },
       payload: { name: "WS", slug: `ws-${randomUUID()}` },
     });

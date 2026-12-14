@@ -4,6 +4,8 @@
 - Date: 2026-09-15
 - Deciders: Jian (product owner)
 
+> **Update (KAM-71, 2026-12-15):** the bootstrap-insert policy (0004), the `member_count` column and its guard (0005) are gone (migration 0024). `POST /api/workspaces` creates the workspace and inserts the owner row inside `withWorkspaceScope`, and Better Auth's `organization/create` is disabled. The text below is the history.
+
 ## Context
 
 KAN-1225 put `FORCE ROW LEVEL SECURITY` on `workspace_members` (ADR-0014): every read and write is

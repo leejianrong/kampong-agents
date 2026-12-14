@@ -49,12 +49,7 @@ export function WorkspaceScreen({ api, onActive }: WorkspaceScreenProps) {
     setBusy(true);
     setError(null);
     try {
-      // Better Auth's organization/create stamps the new workspace active on
-      // the session itself (it's how the server's integration tests get a
-      // workspace-scoped cookie). Deliberately NOT followed by set-active: that
-      // endpoint's checkMembership reads workspace_members through an unscoped
-      // connection, which FORCE RLS (no app.workspace_id GUC) blocks with
-      // "not a member". Switching to an existing workspace uses the app's own route (KAM-74).
+      // POST /api/workspaces makes the new workspace the session's active one, so no set-active follows.
       await api.createWorkspace(newName.trim());
       onActive();
     } catch (err) {

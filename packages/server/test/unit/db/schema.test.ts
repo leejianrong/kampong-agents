@@ -43,7 +43,6 @@ describe("workspaces table", () => {
       "logo",
       "metadata",
       "created_at",
-      "member_count",
     ]);
   });
 
@@ -69,13 +68,6 @@ describe("workspaces table", () => {
     expect(slug?.isUnique).toBeTruthy();
     expect(column(workspaces, "logo")?.notNull).toBe(false);
     expect(column(workspaces, "metadata")?.notNull).toBe(false);
-  });
-
-  it("KAN-1226: defaults member_count to 0 -- maintained by a trigger (drizzle/0004_*.sql), never written directly", () => {
-    const memberCount = column(workspaces, "member_count");
-    expect(memberCount?.columnType).toBe("PgInteger");
-    expect(memberCount?.notNull).toBe(true);
-    expect(memberCount?.hasDefault).toBe(true);
   });
 });
 
