@@ -368,6 +368,11 @@ export const runs = pgTable("runs", {
   // KAM-348: the key of the approval this run is paused on, so any replica can resume it from the state store.
   // Null when the run is not paused.
   pendingApprovalKey: text("pending_approval_key"),
+  // ADR-0069 / KAM-367: the model step of an `ask` run waiting for a person (what a model would see), and the answer
+  // once given. The replica running the step writes the question and polls for the answer, so any replica can take
+  // the answer. Both are null when no step is waiting.
+  pendingQuestion: jsonb("pending_question"),
+  pendingAnswer: text("pending_answer"),
   // Model usage and its estimated cost, filled in when a run ends (KAM-325). Null until then, and for a run
   // that never called a model.
   tokensIn: integer("tokens_in"),

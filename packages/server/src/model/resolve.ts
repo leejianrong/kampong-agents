@@ -57,6 +57,8 @@ export interface ResolveWorkspaceModelClientOptions {
    * name its own `agent.model.base_url` (KAM-337).
    */
   fetchImpl?: typeof fetch;
+  /** Answers a model step when the spec's provider is `ask` (ADR-0069): the run waits here for a person. */
+  ask?: CreateMastraModelClientOptions["ask"];
 }
 
 /**
@@ -74,6 +76,7 @@ export async function resolveWorkspaceModelClient({
   env = process.env,
   onUsage,
   fetchImpl,
+  ask,
 }: ResolveWorkspaceModelClientOptions): Promise<ModelClient> {
   const modelConfig = spec.agent.model;
 
@@ -82,6 +85,7 @@ export async function resolveWorkspaceModelClient({
     ...(baseUrlOverride ? { baseUrlOverride } : {}),
     ...(onUsage ? { onUsage } : {}),
     ...(fetchImpl ? { fetchImpl } : {}),
+    ...(ask ? { ask } : {}),
   };
 
   // No model, or a keyless provider (ollama): defer to the engine's own

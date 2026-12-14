@@ -1123,12 +1123,26 @@ export function createHostedSpecClient(baseUrl: string, specId: string): ApiClie
       return (await res.json()) as ApproveRunResponse;
     },
 
-    subscribeToRunEvents(id: string, onMessage: (message: RunEventMessage) => void): () => void {
+    subscribeToRunEvents(
+      id: string,
+      onMessage: (message: RunEventMessage) => void,
+      onQuestion?: (question: PendingQuestionDto | null) => void,
+    ): () => void {
       const source = new EventSource(`${baseUrl}/api/runs/${id}/events`, { withCredentials: true });
       source.onmessage = (message) => {
-        onMessage(JSON.parse(message.data));
+        const data = JSON.parse(message.data) as
+          | RunEventMessage
+          | { type: "question"; question: Omit<PendingQuestionDto, "runId"> | null };
+        if (data.type === "question") {
+          onQuestion?.(data.question ? { ...data.question, runId: id } : null);
+        } else onMessage(data);
       };
       return () => source.close();
+    },
+
+    async answerRun(id: string, answer: string): Promise<{ success: boolean; error?: string }> {
+      const res = await fetch(`${baseUrl}/api/runs/${id}/answer`, jsonInit({ answer }));
+      return (await res.json()) as { success: boolean; error?: string };
     },
 
     async getRunTrace(id: string): Promise<RunTrace | undefined> {

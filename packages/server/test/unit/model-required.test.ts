@@ -48,10 +48,11 @@ describe("hostedModelProblem", () => {
     ).toBeUndefined();
   });
 
-  it("refuses the ask model provider on the hosted server: nobody there can answer (ADR-0069)", () => {
+  it("lets the ask model provider run on the hosted server: a workspace member answers in the canvas (ADR-0069, KAM-367)", () => {
     const asks = spec(
       "  model:\n    provider: ask\n    name: person\n  workflow:\n    - step: s\n      action: x\n",
     );
-    expect(hostedUnsupportedFeature(asks)).toBe("The `ask` model provider");
+    expect(hostedUnsupportedFeature(asks)).toBeUndefined();
+    expect(hostedUnsupportedFeature(asks, { webhook: true })).toBeUndefined();
   });
 });

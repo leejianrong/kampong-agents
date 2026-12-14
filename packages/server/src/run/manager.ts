@@ -1,13 +1,15 @@
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   createTraceRecorder,
   type Trace,
   type TraceRecorder,
   createAgentRun,
   createComponentDispatcher,
+  describeAnswerShape,
   createFirstPartyRegistry,
   InProcessModuleRunner,
   type AgentRun,
+  type AskQuestion,
   type ComponentDispatcher,
   type ModelClient,
   type ModelUsage,
@@ -101,8 +103,6 @@ export function hostedUnsupportedFeature(
   spec: AgentSpec,
   { webhook = false }: { webhook?: boolean } = {},
 ): string | undefined {
-  // ADR-0069 leaves open whether hosted offers `ask`; until it is decided, a hosted run has nobody to ask.
-  if (spec.agent.model?.provider === "ask") return "The `ask` model provider";
   const trigger = spec.agent.trigger;
   if (webhook) {
     // `schedule` runs on the hosted scheduler (KAM-203, src/run/scheduler.ts). `poll` stays refused until a
@@ -160,6 +160,10 @@ export interface HostedRunManagerOptions {
   pricing?: Pricing;
   /** Per-workspace run limits (KAM-323); fields left out use the defaults in limits.ts. 0 turns one off. */
   limits?: Partial<RunLimits>;
+  /** How long a run waits for a person to answer an `ask` model step before it fails (default 7 days). */
+  askTimeoutMs?: number;
+  /** Test-only seam: how often a waiting `ask` step looks for its answer (default 1 s). */
+  askPollMs?: number;
   /** Test-only seam: how long a terminal run stays in the live map before eviction (default 10 minutes). */
   evictAfterMs?: number;
 }
@@ -200,6 +204,22 @@ function isLostApproval(state: RunState): boolean {
     (state.errorCode === "already_resolved" || state.errorCode === "approval_not_found")
   );
 }
+
+/** What a waiting `ask` step shows a person: what a model would see (ADR-0069). */
+export interface HostedQuestion {
+  instructions: string;
+  prompt: string;
+  answerShape?: string;
+  problems?: string[];
+}
+
+/** Filled in once the run has an id and a lease, so the model client built before the row exists can find them. */
+interface AskSlot {
+  id?: string;
+  lease?: RunLease;
+}
+
+const DEFAULT_ASK_TIMEOUT_MS = 7 * 86_400_000;
 
 export class HostedRunManager {
   private readonly live = new Map<string, AgentRun>();
@@ -299,7 +319,8 @@ export class HostedRunManager {
     workspaceId: string,
     specId: string,
     runOptions: StartRunOptions,
-  ): Promise<{ run: AgentRun; recorder: TraceRecorder }> {
+  ): Promise<{ run: AgentRun; recorder: TraceRecorder; slot: AskSlot }> {
+    const slot: AskSlot = {};
     const source = await withWorkspaceScope(this.db, workspaceId, async (tx) => {
       const [row] = await tx
         .select({ yamlSource: specs.yamlSource })
@@ -334,6 +355,7 @@ export class HostedRunManager {
           env: this.options.modelEnv,
           onUsage: recorder.reportUsage,
           fetchImpl: this.audited(workspaceId, specId, "model", this.modelFetch),
+          ask: (question) => this.park(workspaceId, slot, question),
         });
 
     // KAM-81: the `${NAME}`s the spec reads, resolved from this workspace's vault for this run only. Unset ones stay
@@ -346,6 +368,7 @@ export class HostedRunManager {
     });
 
     const lease: RunLease = {};
+    slot.lease = lease;
     const run = createAgentRun(spec, {
       persistApprovals: true,
       model: stoppable(lease, recorder.wrapModel(model)),
@@ -362,7 +385,7 @@ export class HostedRunManager {
     recorder.attach(run);
     this.recorders.set(run, recorder);
     this.leases.set(run, lease);
-    return { run, recorder };
+    return { run, recorder, slot };
   }
 
   /**
@@ -391,7 +414,7 @@ export class HostedRunManager {
     input: string,
     runOptions: StartRunOptions = {},
   ): Promise<StartRunResult> {
-    const { run } = await this.buildRun(workspaceId, specId, runOptions);
+    const { run, slot } = await this.buildRun(workspaceId, specId, runOptions);
     const initialState = run.getState();
 
     let id: string;
@@ -403,6 +426,7 @@ export class HostedRunManager {
       throw err;
     }
 
+    slot.id = id;
     this.live.set(id, run);
     this.watch(workspaceId, id, run);
     this.armRuntime(workspaceId, id, run);
@@ -440,6 +464,8 @@ export class HostedRunManager {
             and(
               eq(runs.workspaceId, workspaceId),
               eq(runs.status, "running"),
+              // A run waiting for a person to answer a model step holds no slot (ADR-0069).
+              isNull(runs.pendingQuestion),
               gte(runs.startedAt, cutoff),
             ),
           );
@@ -506,6 +532,98 @@ export class HostedRunManager {
     }, this.limits.maxRuntimeMs);
     timer.unref?.();
     this.runtimeTimers.set(id, timer);
+  }
+
+  /**
+   * Parks an `ask` model step until a person answers it (ADR-0069, KAM-367). The question is written on the run's
+   * row and this replica polls the row for the answer, so any replica can take the answer. The run's time clock
+   * stops while it waits and starts again after, as for an approval, and the run holds no concurrency slot. It fails
+   * visibly when nobody answers within `askTimeoutMs`.
+   */
+  private async park(workspaceId: string, slot: AskSlot, question: AskQuestion): Promise<string> {
+    const id = slot.id;
+    if (!id) throw new Error("The run is not registered yet.");
+    const pending: HostedQuestion = {
+      instructions: question.instructions,
+      prompt: question.prompt,
+      ...(question.schema && { answerShape: describeAnswerShape(question.schema) }),
+      ...(question.problems && { problems: question.problems }),
+    };
+    const timeoutMs = this.options.askTimeoutMs ?? DEFAULT_ASK_TIMEOUT_MS;
+    const pollMs = this.options.askPollMs ?? 1000;
+    await withWorkspaceScope(this.db, workspaceId, (tx) =>
+      tx
+        .update(runs)
+        .set({ pendingQuestion: pending, pendingAnswer: null })
+        .where(and(eq(runs.id, id), eq(runs.workspaceId, workspaceId))),
+    );
+    this.disarmRuntime(id);
+    const deadline = Date.now() + timeoutMs;
+    try {
+      for (;;) {
+        const answer = await withWorkspaceScope(this.db, workspaceId, async (tx) => {
+          const [row] = await tx
+            .select({ answer: runs.pendingAnswer })
+            .from(runs)
+            .where(and(eq(runs.id, id), eq(runs.workspaceId, workspaceId)));
+          return row?.answer ?? undefined;
+        });
+        if (answer !== undefined) return answer;
+        if (slot.lease?.stopped) throw new Error(slot.lease.stopped);
+        if (Date.now() >= deadline) {
+          const days = Math.max(1, Math.round(timeoutMs / 86_400_000));
+          throw new Error(
+            `Nobody answered the model step within ${days} day${days === 1 ? "" : "s"}, so the run was stopped.`,
+          );
+        }
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, pollMs);
+          timer.unref?.();
+        });
+      }
+    } finally {
+      await withWorkspaceScope(this.db, workspaceId, (tx) =>
+        tx
+          .update(runs)
+          .set({ pendingQuestion: null, pendingAnswer: null })
+          .where(and(eq(runs.id, id), eq(runs.workspaceId, workspaceId))),
+      ).catch((err: unknown) => console.error(`Clearing the question of run ${id} failed:`, err));
+      const run = this.live.get(id);
+      if (run && run.getState().status === "running") this.armRuntime(workspaceId, id, run);
+    }
+  }
+
+  /** The `ask` question a run of this workspace is waiting on, if any (any replica can answer). */
+  async questionOf(workspaceId: string, id: string): Promise<HostedQuestion | undefined> {
+    return withWorkspaceScope(this.db, workspaceId, async (tx) => {
+      const [row] = await tx
+        .select({ question: runs.pendingQuestion })
+        .from(runs)
+        .where(and(eq(runs.id, id), eq(runs.workspaceId, workspaceId)));
+      return (row?.question ?? undefined) as HostedQuestion | undefined;
+    });
+  }
+
+  /**
+   * Records the answer to the run's waiting question; the replica running the step picks it up. Returns false when
+   * the run is not this workspace's or has no question waiting (answered already, or none).
+   */
+  async answer(workspaceId: string, id: string, text: string): Promise<boolean> {
+    const updated = await withWorkspaceScope(this.db, workspaceId, (tx) =>
+      tx
+        .update(runs)
+        .set({ pendingAnswer: text })
+        .where(
+          and(
+            eq(runs.id, id),
+            eq(runs.workspaceId, workspaceId),
+            isNotNull(runs.pendingQuestion),
+            isNull(runs.pendingAnswer),
+          ),
+        )
+        .returning({ id: runs.id }),
+    );
+    return updated.length > 0;
   }
 
   private disarmRuntime(id: string): void {
@@ -663,7 +781,8 @@ export class HostedRunManager {
     approved: boolean,
     reason: string | undefined,
   ): Promise<RunState> {
-    const { run } = await this.buildRun(workspaceId, owned.specId, {});
+    const { run, slot } = await this.buildRun(workspaceId, owned.specId, {});
+    slot.id = id;
     if (owned.usage) this.usageBase.set(id, owned.usage);
     // Nothing is persisted until the claim has succeeded: a lost race reports failed, and must not overwrite
     // the row the winner is updating.

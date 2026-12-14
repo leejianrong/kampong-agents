@@ -355,8 +355,10 @@ In `kampong dev` the canvas shows the question in a dialog, with the instruction
 and takes the answer in a box; a reloaded canvas finds a question still waiting. The same thing works over HTTP, so a
 coding agent can answer: `GET /api/questions` lists what is waiting and `POST /api/runs/:id/answer` with
 `{ "answer": "…" }` answers one, or use `kampong questions` and `kampong answer` (see the [CLI reference](cli.md)).
-`kampong serve` has the same two routes. The hosted server cannot ask yet: a run of such a spec there says so and fails
-(ADR-0069, KAM-363, KAM-367).
+`kampong serve` has the same two routes. On the hosted server the run waits for a workspace member who may resolve approvals: the canvas shows the same
+dialog, and the question sits on the run (`GET /api/runs/:id/question`, `POST /api/runs/:id/answer`). The time limit
+stops while it waits and it holds no concurrency slot, but it fails visibly if nobody answers within 7 days
+(ADR-0069, KAM-367).
 
 ## `agent.tools[]`
 
