@@ -289,6 +289,27 @@ export function createServeRuntime({
     },
   );
 
+  // ADR-0069: the `ask` model steps waiting for an answer, and the way to answer one. The same paths as
+  // `kampong dev` (under /api), so `kampong questions` and `kampong answer` work against either.
+  app.get("/api/questions", async () => ({ success: true, questions: runManager.listQuestions() }));
+  app.post<{ Params: { id: string }; Body: { answer?: unknown } }>(
+    "/api/runs/:id/answer",
+    async (request, reply) => {
+      const text = request.body?.answer;
+      if (typeof text !== "string" || text.trim() === "") {
+        return reply
+          .code(400)
+          .send({ success: false, error: "answer must be a non-empty string." });
+      }
+      if (!runManager.answer(request.params.id, text)) {
+        return reply
+          .code(409)
+          .send({ success: false, error: "That run has no question waiting for an answer." });
+      }
+      return { success: true };
+    },
+  );
+
   // GET /approvals -- the approvals waiting in the store, including ones paused by an earlier process.
   app.get("/approvals", async () => ({
     success: true,

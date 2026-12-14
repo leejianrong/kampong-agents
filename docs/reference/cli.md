@@ -9,6 +9,8 @@ kampong run <spec>.yaml --input "<text>"   Run a spec headlessly.
 kampong serve <spec>.yaml                  Run a spec as a live webhook / scheduled / polling service.
 kampong export <spec>.yaml <output-dir>    Eject a spec to a standalone TypeScript project.
 kampong templates [--json]                 List the ready-made specs you can copy and edit.
+kampong questions [--url <base>] [--json]  List model steps (provider `ask`) waiting for an answer.
+kampong answer <run-id> [--text <answer>]  Answer one, from --text or stdin.
 kampong doctor <spec>.yaml                 Preflight a spec: components, pins, credentials, fixtures.
 kampong lock <spec>.yaml [--update]        Pin the components a spec uses to their content digests.
 ```
@@ -158,6 +160,24 @@ copies nothing; copy the folder yourself, or choose the template in `kampong dev
 `umbrella-check` (a free weather service, no key, no model), `tidy-note` and `route-message` (one model step each).
 The others are `market-etl`, a scheduled price pipeline (see
 [Scheduled data pipelines](../tutorial/pipelines.md)), `support-triage`, an inbox assistant that drafts replies, and `webhook-triage`, an alert webhook where a model decides and a person approves the Slack post.
+
+## `kampong questions` and `kampong answer`
+
+For a spec whose model is `ask` (see [`provider: ask`](agentspec.md#provider-ask)), a running `kampong dev` or
+`kampong serve` parks each model step until someone answers it. `kampong questions` lists what is waiting, with the
+run id, the instructions, the prompt and the answer shape; `kampong answer <run-id>` answers one, so a coding agent
+can drive the run without the canvas.
+
+```sh
+kampong questions [--url <base>] [--json]
+kampong answer <run-id> [--text <answer>] [--url <base>]
+```
+
+`--url` is the running server (default `http://127.0.0.1:4310`, where `kampong dev` listens; pass the `serve` port
+for `serve`). The answer is `--text`, or all of stdin. A structured answer that does not fit the step's schema is
+asked again, and `kampong questions` then shows what was wrong. Underneath it is `GET /api/questions` and
+`POST /api/runs/:id/answer` with `{ "answer": "…" }`, on both servers. Exit 2 when the server cannot be reached or
+the run has nothing waiting.
 
 ## `kampong doctor`
 

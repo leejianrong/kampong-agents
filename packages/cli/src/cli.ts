@@ -132,6 +132,10 @@ Commands:
   templates [--json]                 List the ready-made specs you can copy and edit, with the
                                       folder each one lives in.
 
+  questions [--url <base>] [--json]  List the model steps of a running \`dev\` or \`serve\` waiting for
+                                      an answer (model provider: ask).
+  answer <run-id> [--text <answer>]  Answer one (the answer is --text, else all of stdin).
+
   doctor <spec>.yaml                 Preflight a spec: components, pins, permissions, credentials
                                       (names only), with --online host reachability, and with --probe whether each credential is accepted.
 
@@ -235,6 +239,10 @@ export async function runCli(
       return runDoctorCommand(rest, io, testOptions);
     case "templates":
       return runTemplatesCommand(rest, io);
+    case "questions":
+      return runQuestionsCommand(rest, io);
+    case "answer":
+      return runAnswerCommand(rest, io);
     case "-v":
     case "--version":
       io.stdout(getVersion());
@@ -1311,6 +1319,151 @@ function runTemplatesCommand(args: string[], io: CliIO): number {
     io.stdout(`${t.name.padEnd(width)}  [${t.level}] ${t.description}`);
     io.stdout(`${" ".repeat(width)}  ${t.path}`);
   }
+  return EXIT_SUCCESS;
+}
+
+const QUESTIONS_HELP_TEXT = `kampong questions [--url <base>] [--json]
+
+Lists the model steps of a running \`kampong dev\` or \`kampong serve\` that are waiting for an answer
+(\`model.provider: ask\`): the run id, the instructions and the prompt. Answer one with \`kampong answer\`.
+
+Options:
+  --url <base>  The running server (default: http://127.0.0.1:4310, where \`kampong dev\` listens)
+  --json        The server's list as one JSON array on stdout
+  -h, --help    Show this help`;
+
+const ANSWER_HELP_TEXT = `kampong answer <run-id> [--text <answer>] [--url <base>]
+
+Answers the model step a run of a running \`kampong dev\` or \`kampong serve\` is waiting on. The answer is
+--text, or all of stdin when --text is not given. A structured answer that does not fit its schema is asked
+again: run \`kampong questions\` to see what was wrong.
+
+Options:
+  --text <answer>  The answer
+  --url <base>     The running server (default: http://127.0.0.1:4310)
+  -h, --help       Show this help`;
+
+interface PendingQuestionLine {
+  runId: string;
+  instructions: string;
+  prompt: string;
+  answerShape?: string;
+  problems?: string[];
+}
+
+/** Parses `--url`; undefined with an error line written when the arguments are wrong. */
+function parseServerArgs(
+  command: string,
+  args: string[],
+  io: CliIO,
+  flags: { json?: boolean; text?: boolean },
+  help: string,
+): { url: string; json: boolean; text?: string; positional: string[] } | undefined {
+  let url = "http://127.0.0.1:4310";
+  let json = false;
+  let text: string | undefined;
+  const positional: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (a === "--url") {
+      url = requireValue(args, ++i, "--url").replace(/\/+$/, "");
+    } else if (a === "--json" && flags.json) {
+      json = true;
+    } else if (a === "--text" && flags.text) {
+      text = requireValue(args, ++i, "--text");
+    } else if (a.startsWith("-")) {
+      io.stderr(`kampong ${command}: unknown argument ${a}\n`);
+      io.stderr(help);
+      return undefined;
+    } else {
+      positional.push(a);
+    }
+  }
+  return { url, json, ...(text !== undefined && { text }), positional };
+}
+
+async function runQuestionsCommand(args: string[], io: CliIO): Promise<number> {
+  if (args.includes("-h") || args.includes("--help")) {
+    io.stdout(QUESTIONS_HELP_TEXT);
+    return EXIT_SUCCESS;
+  }
+  let parsed;
+  try {
+    parsed = parseServerArgs("questions", args, io, { json: true }, QUESTIONS_HELP_TEXT);
+  } catch (err) {
+    io.stderr(`kampong questions: ${(err as Error).message}`);
+    return EXIT_USAGE_ERROR;
+  }
+  if (!parsed) return EXIT_USAGE_ERROR;
+  let questions: PendingQuestionLine[];
+  try {
+    const res = await fetch(`${parsed.url}/api/questions`);
+    if (!res.ok) throw new Error(`the server answered ${res.status}`);
+    questions = ((await res.json()) as { questions: PendingQuestionLine[] }).questions;
+  } catch (err) {
+    io.stderr(`kampong questions: could not read ${parsed.url}: ${(err as Error).message}`);
+    return EXIT_EXECUTION_FAILURE;
+  }
+  if (parsed.json) {
+    io.stdout(JSON.stringify(questions));
+    return EXIT_SUCCESS;
+  }
+  if (questions.length === 0) io.stdout("Nothing is waiting for an answer.");
+  for (const q of questions) {
+    io.stdout(`run ${q.runId}`);
+    if (q.problems?.length) io.stdout(`  the last answer did not fit: ${q.problems.join("; ")}`);
+    io.stdout(`--- instructions ---\n${q.instructions}\n--- prompt ---\n${q.prompt}`);
+    if (q.answerShape) io.stdout(`--- answer as JSON of this shape ---\n${q.answerShape}`);
+  }
+  return EXIT_SUCCESS;
+}
+
+async function readAll(stream: NodeJS.ReadableStream): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk as Buffer | string));
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function runAnswerCommand(args: string[], io: CliIO): Promise<number> {
+  if (args.includes("-h") || args.includes("--help")) {
+    io.stdout(ANSWER_HELP_TEXT);
+    return EXIT_SUCCESS;
+  }
+  let parsed;
+  try {
+    parsed = parseServerArgs("answer", args, io, { text: true }, ANSWER_HELP_TEXT);
+  } catch (err) {
+    io.stderr(`kampong answer: ${(err as Error).message}`);
+    return EXIT_USAGE_ERROR;
+  }
+  if (!parsed) return EXIT_USAGE_ERROR;
+  const [runId, ...extra] = parsed.positional;
+  if (!runId || extra.length > 0) {
+    io.stderr("kampong answer: give exactly one run id.\n");
+    io.stderr(ANSWER_HELP_TEXT);
+    return EXIT_USAGE_ERROR;
+  }
+  const answer = (parsed.text ?? (await readAll(io.stdin))).trim();
+  if (answer === "") {
+    io.stderr("kampong answer: the answer is empty (give --text or pipe it on stdin).");
+    return EXIT_USAGE_ERROR;
+  }
+  try {
+    const res = await fetch(`${parsed.url}/api/runs/${encodeURIComponent(runId)}/answer`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ answer }),
+    });
+    const body = (await res.json()) as { success: boolean; error?: string };
+    if (!body.success) {
+      io.stderr(`kampong answer: ${body.error ?? `the server answered ${res.status}`}`);
+      return EXIT_EXECUTION_FAILURE;
+    }
+  } catch (err) {
+    io.stderr(`kampong answer: could not reach ${parsed.url}: ${(err as Error).message}`);
+    return EXIT_EXECUTION_FAILURE;
+  }
+  io.stdout(`Answered run ${runId}.`);
   return EXIT_SUCCESS;
 }
 

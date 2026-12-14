@@ -354,7 +354,8 @@ canvas's Replay) needs nobody.
 In `kampong dev` the canvas shows the question in a dialog, with the instructions, the prompt and the answer shape,
 and takes the answer in a box; a reloaded canvas finds a question still waiting. The same thing works over HTTP, so a
 coding agent can answer: `GET /api/questions` lists what is waiting and `POST /api/runs/:id/answer` with
-`{ "answer": "…" }` answers one. The hosted server cannot ask yet: a run of such a spec there says so and fails
+`{ "answer": "…" }` answers one, or use `kampong questions` and `kampong answer` (see the [CLI reference](cli.md)).
+`kampong serve` has the same two routes. The hosted server cannot ask yet: a run of such a spec there says so and fails
 (ADR-0069, KAM-363, KAM-367).
 
 ## `agent.tools[]`
