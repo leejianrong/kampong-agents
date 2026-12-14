@@ -7,6 +7,7 @@ import { registerSpecRoutes } from "./routes/specs.js";
 import { registerByokRoutes } from "./routes/byok.js";
 import { registerSecretsRoutes } from "./routes/secrets.js";
 import { registerRunRoutes } from "./routes/runs.js";
+import { registerWorkspaceRoutes } from "./routes/workspaces.js";
 import { checkReadiness } from "./readiness.js";
 import { buildSecurityTxt, type SecurityTxtConfig } from "./security-txt.js";
 import { registerUsageRoutes } from "./routes/usage.js";
@@ -152,6 +153,7 @@ export function createServer({
     registerAuditHook(app, db);
     registerAuditRoutes(app, { db, auth });
     registerSpecRoutes(app, { db, auth });
+    registerWorkspaceRoutes(app, { db, auth });
 
     // KAN-1229 (ADR-0016): the workspace-scoped, masked BYOK key-management
     // API. Same db+auth dependency and "only mounted when a db is present"
