@@ -310,7 +310,9 @@ export function WorkflowStepForm({
             />
           </label>
           <label className="md3-field">
-            <span className="md3-field__label md3-label-large">Inputs (comma-separated)</span>
+            <span className="md3-field__label md3-label-large">
+              What it reads (names, separated by commas)
+            </span>
             <input
               className="md3-text-field"
               value={inputs}
@@ -324,11 +326,13 @@ export function WorkflowStepForm({
               checked={confidenceGate}
               onChange={(e) => setConfidenceGate(e.target.checked)}
             />
-            <span className="md3-label-large">Requires confidence gate</span>
+            <span className="md3-label-large">
+              Pause for a person when the model is not confident enough
+            </span>
           </label>
           <label className="md3-field">
             <span className="md3-field__label md3-label-large">
-              Instructions (optional, replaces role and goal for this step)
+              How it should behave (optional, replaces role and goal for this step)
             </span>
             <textarea
               className="md3-text-field"
@@ -337,7 +341,9 @@ export function WorkflowStepForm({
             />
           </label>
           <label className="md3-field">
-            <span className="md3-field__label md3-label-large">Model (optional)</span>
+            <span className="md3-field__label md3-label-large">
+              Model (optional, blank keeps the agent's)
+            </span>
             <input
               className="md3-text-field"
               value={stepModel}
@@ -345,7 +351,9 @@ export function WorkflowStepForm({
             />
           </label>
           <label className="md3-field">
-            <span className="md3-field__label md3-label-large">Temperature (optional, 0 to 2)</span>
+            <span className="md3-field__label md3-label-large">
+              Creativity (temperature, 0 to 2, optional)
+            </span>
             <input
               className="md3-text-field"
               type="number"
