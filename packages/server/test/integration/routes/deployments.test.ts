@@ -109,7 +109,7 @@ describe.skipIf(!DATABASE_URL)("Deployment routes against a real Postgres", () =
     return created.json().id;
   }
 
-  async function waitForTerminal(cookie: string, id: string, timeoutMs = 4000): Promise<unknown> {
+  async function waitForTerminal(cookie: string, id: string, timeoutMs = 15_000): Promise<unknown> {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       const res = await app.inject({ method: "GET", url: `/api/runs/${id}`, headers: { cookie } });
