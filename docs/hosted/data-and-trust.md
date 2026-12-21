@@ -242,6 +242,15 @@ the permission.
 | `secret:write`        |  yes  |        |          |        |
 | `byok:read`, `byok:write` | yes |      |          |        |
 | `audit:read`          |  yes  |        |          |        |
+| `scim:manage`         |  yes  |        |          |        |
+
+`scim:manage` (KAM-333, ADR-0070) covers the SCIM token routes, which exist when the server has
+`SCIM_CREDENTIAL_HASH_SECRET` (32+ characters) set: `GET /api/scim` shows the workspace's connection and credentials,
+`POST /api/scim/token` issues a token (the first call) or rotates it, `DELETE /api/scim/token/:credentialId` revokes
+one. The token is in the response that creates it and nowhere else. Rotating revokes the earlier credentials unless
+the body says `keepPrevious: true`, and `expiresInDays` (1 to 730, default 365) sets the lifetime. Both writes are
+audited as `scim.issue_token` and `scim.revoke_token`. Provisioned users do not become members yet: that is the
+next KAM-333 slice.
 
 Better Auth's own `owner` counts as admin and `member` as editor, so a workspace made before roles existed keeps
 working. A member may hold several roles (comma-separated) and gets the union. Editors can approve by default so a

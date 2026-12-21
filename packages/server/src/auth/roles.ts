@@ -22,13 +22,14 @@ export const PERMISSIONS = [
   "byok:read",
   "byok:write",
   "audit:read",
+  "scim:manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const READ: Permission[] = ["spec:read", "run:read", "deployment:read"];
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  // Everything, including the workspace's secrets, model keys and audit log.
+  // Everything, including the workspace's secrets, model keys, audit log and SCIM token.
   admin: PERMISSIONS,
   // Builds, runs, deploys and approves. Cannot read or change secrets or model keys.
   editor: [
