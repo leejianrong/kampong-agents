@@ -1,0 +1,65 @@
+# ADR-0070: SCIM provisioning: use Better Auth's SCIM plugin for users, our own scoped code for membership
+
+- Status: Proposed (research spike KAM-63; the go decision is the product owner's)
+- Date: 2026-12-21
+- Deciders: Jian (product owner)
+
+## Context
+
+SCIM provisioning is an enterprise gate at LangSmith, Langfuse, n8n and Gumloop (`docs/hosted/enterprise-readiness.md`),
+and the self-host licence is a planned revenue line (ADR-0053). KAM-63 was written when Better Auth had no SCIM
+support. That is no longer true. This spike compares three approaches and recommends one.
+
+Facts checked on 2026-12-21 (sources at the end):
+
+- `@better-auth/scim` exists, MIT licensed, version 1.7.31. It needs `better-auth` `^1.7.31`; we pin 1.7.7.
+- It is an inbound SCIM 2.0 service (RFC 7643, 7644) under `/scim/v2` with bearer-token auth. It creates, updates,
+  deactivates and deletes users and groups. A SCIM user links to one Better Auth user. Provisioning alone gives no
+  sign-in method and no application access. Groups grant nothing unless a role projection is configured.
+- Tokens can be limited to one organization when the `organization` plugin is on. Generating one requires an admin
+  or owner of that organization.
+- It never links an incoming user to an existing user by email.
+- Its adapter needs transactions. Newer beta docs (1.8) add `managedConnections`; the 1.6/1.7 docs use
+  `POST /scim/generate-token`.
+- Not verified: whether it creates `workspace_members` rows from SCIM users, and what Bulk support exists.
+- Standalone Node libraries exist (SCIMMY, `@maroonedsoftware/scim`: protocol pieces such as the filter parser and
+  PATCH applier). Licence and maintenance were not checked.
+
+Our constraint: `workspace_members` is under `FORCE ROW LEVEL SECURITY`. Any code that writes it without
+`withWorkspaceScope` is refused. KAM-71 (ADR-0018 update) removed the last exception, so a plugin that inserts or
+updates membership through Better Auth's own unscoped adapter will fail, exactly as organization/create did.
+
+## Options
+
+| Option                                   | Gains                                                     | Costs                                                                                      |
+| ---------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A. Better Auth SCIM plugin as is         | Least code; protocol, filters, PATCH, discovery included  | Membership writes blocked by RLS; a Better Auth bump to 1.7.31+; tied to the plugin's model |
+| B. Plugin for users, our code for access | Protocol for free; membership and roles stay scoped       | Two moving parts; we write the link between a SCIM user and a workspace member             |
+| C. Hand-rolled SCIM on our routes        | Full control; everything runs in `withWorkspaceScope`     | We own the protocol (filters, PATCH semantics, ServiceProviderConfig, IdP quirks)          |
+| D. Descope: manual admin user management | No work                                                   | Loses the enterprise gate; buyers on LangSmith/Langfuse/n8n/Gumloop tiers expect it        |
+
+## Recommendation
+
+**Go, option B**, as KAM-333, after a one-day proof against the real database:
+
+1. Bump `better-auth` and `@better-auth/sso` to 1.7.31 or later (the pending Dependabot PRs are 1.7.30; check they
+   can reach 1.7.31). Add `@better-auth/scim`.
+2. Proof first: with `scim()` enabled and an organization-scoped token, create, deactivate and delete a user from a
+   test client, then look at what lands in `user`, `workspace_members` and `session` under FORCE RLS. If the plugin
+   writes membership unscoped, it fails here, cheaply.
+3. Membership and role stay ours: on a SCIM user event, a scoped route or hook adds or removes the
+   `workspace_members` row inside `withWorkspaceScope`, and sets `active = false` on deactivation (the column planned
+   in `docs/hosted/data-and-trust.md`). Deactivation also ends that user's sessions and records an audit event.
+4. Map SCIM groups to the product roles (admin, editor, viewer, approver) through the plugin's role projection or
+   our own table; one mapping, documented.
+5. Fall back to option C only if the proof shows the plugin cannot be made to work under RLS, or its token model
+   does not fit per-workspace connections.
+
+Effort estimate: about 8 points for KAM-333 (proof 1, membership link and deactivation 3, group-role mapping 2, IdP
+checks against Okta and Entra test tenants 1, docs and tests 1). Option C would be about 13.
+
+Risks: the plugin's membership behaviour is unverified; the 1.8 beta changes the token model (`managedConnections`),
+so pin the version; IdP interoperability (Okta, Entra, JumpCloud) always needs a real tenant to confirm.
+
+Sources: better-auth.com/docs/plugins/scim and its reference page; the `@better-auth/scim` npm page (version,
+licence, peers); npm pages for `scimmy` and `@maroonedsoftware/scim`.

@@ -1,6 +1,6 @@
 # ADR-0060: A workflow assistant over any OpenAI-compatible endpoint
 
-- Status: Accepted for local mode; the hosted key source is open (KAM-252)
+- Status: Accepted (hosted key source decided 2026-12-21, KAM-252)
 - Date: 2026-10-25
 - Deciders: Jian (product owner)
 
@@ -29,8 +29,11 @@ API.
 
 ## Open
 
-- **Hosted key source**: bring-your-own (the BYOK vault) or a resold key with metering. This ties to pricing
-  (KAM-209) and is the product owner's decision; the hosted assistant waits on it (KAM-252).
+- **Hosted key source: both** (product owner, 2026-12-21). Hosted offers a model on a subscription plan so the app
+  works out of the box, with usage metered against the plan, and a workspace can still bring its own key through
+  the BYOK vault (ADR-0016). A workspace key, when set, is used instead of the plan's model and is not metered.
+  Still open and tracked separately: which model, the plan's included usage, and the price (KAM-209); the
+  metering path is the existing run-cost accounting. The LLM-as-judge key source (ADR-0063) follows the same rule.
 
 ## Consequences
 
