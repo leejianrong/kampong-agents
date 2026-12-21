@@ -13,12 +13,13 @@
     "db:migrate": "node dist/db/migrate.js"
   },
   "dependencies": {
-    "@better-auth/sso": "1.7.7",
+    "@better-auth/scim": "1.7.31",
+    "@better-auth/sso": "1.7.31",
     "@fastify/static": "^10.1.6",
     "@kampong/canvas-app": "*",
     "@kampong/engine": "*",
     "@kampong/spec": "*",
-    "better-auth": "1.7.7",
+    "better-auth": "1.7.31",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.2.0",
     "pg": "^8.23.1",

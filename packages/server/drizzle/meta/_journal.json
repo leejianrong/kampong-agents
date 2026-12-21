@@ -176,6 +176,13 @@
       "when": 1797274551672,
       "tag": "0024_retire_workspace_bootstrap",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797843237162,
+      "tag": "0025_scim_plugin_tables",
+      "breakpoints": true
     }
   ]
 }
