@@ -45,7 +45,7 @@ describe.skipIf(!DATABASE_URL)("drizzle migrations against a real Postgres", () 
     await pool?.end();
   });
 
-  it("creates exactly the fifteen expected tables in the public schema", async () => {
+  it("creates exactly the expected tables in the public schema", async () => {
     const { rows } = await pool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables
        WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
@@ -55,11 +55,11 @@ describe.skipIf(!DATABASE_URL)("drizzle migrations against a real Postgres", () 
     expect(tableNames).toEqual(
       expect.arrayContaining(["workspaces", "workspace_members", "specs", "layouts"]),
     );
-    // Exactly these fifteen -- KAN-1223's original four (workspaces,
+    // Exactly these -- KAN-1223's original four (workspaces,
     // workspace_members, specs, layouts), KAN-1226's Better Auth tables
     // (user, session, account, verification, invitation, sso_provider),
     // KAN-1229's byok_keys (ADR-0016), KAN-1231's runs (ADR-0014), and
-    // KAN-1436's deployments (ADR-0022), KAM-113's state_entries, KAM-81's workspace_secrets -- and no Drizzle-internal
+    // KAN-1436's deployments (ADR-0022), KAM-113's state_entries, KAM-81's workspace_secrets, KAM-333's ten scim_* tables (the SCIM plugin's) -- and no Drizzle-internal
     // migrations-tracking table counted (it lives in its own "drizzle"
     // schema, not "public").
     expect(tableNames.sort()).toEqual([
@@ -70,6 +70,16 @@ describe.skipIf(!DATABASE_URL)("drizzle migrations against a real Postgres", () 
       "invitation",
       "layouts",
       "runs",
+      "scim_connection_binding",
+      "scim_group",
+      "scim_group_member",
+      "scim_identity_tombstone",
+      "scim_managed_connection",
+      "scim_managed_connection_event",
+      "scim_managed_credential",
+      "scim_projection_grant",
+      "scim_subject",
+      "scim_user",
       "session",
       "specs",
       "sso_provider",

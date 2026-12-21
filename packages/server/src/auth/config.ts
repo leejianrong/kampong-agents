@@ -11,6 +11,7 @@ import { organization } from "better-auth/plugins/organization";
 import { sso } from "@better-auth/sso";
 import * as schema from "../db/schema.js";
 import type { DbClient } from "../db/client.js";
+import { scimPlugins } from "./scim.js";
 import { getAuthBaseUrl, getAuthSecret, getGithubOAuthConfig } from "./env.js";
 
 // KAN-1226 (ADR-0015): Better Auth integration -- email+password and GitHub
@@ -63,6 +64,8 @@ export function createAuth(db: DbClient, env: NodeJS.ProcessEnv = process.env) {
 
     database: drizzleAdapter(db, {
       provider: "pg",
+      // The SCIM plugin (KAM-333) refuses to run without native transactions.
+      transaction: true,
       // Explicit model->table map (not the adapter's `db._.fullSchema`
       // fallback) so the `organization`/`member` model remaps below
       // (`modelName: "workspaces"` / `"workspace_members"`) resolve to
@@ -77,6 +80,16 @@ export function createAuth(db: DbClient, env: NodeJS.ProcessEnv = process.env) {
         workspace_members: schema.workspaceMembers,
         invitation: schema.invitation,
         ssoProvider: schema.ssoProvider,
+        scimManagedConnection: schema.scimManagedConnection,
+        scimManagedCredential: schema.scimManagedCredential,
+        scimManagedConnectionEvent: schema.scimManagedConnectionEvent,
+        scimConnectionBinding: schema.scimConnectionBinding,
+        scimIdentityTombstone: schema.scimIdentityTombstone,
+        scimSubject: schema.scimSubject,
+        scimUser: schema.scimUser,
+        scimProjectionGrant: schema.scimProjectionGrant,
+        scimGroup: schema.scimGroup,
+        scimGroupMember: schema.scimGroupMember,
       },
     }),
 
@@ -150,6 +163,7 @@ export function createAuth(db: DbClient, env: NodeJS.ProcessEnv = process.env) {
       // its `sso_provider` table, ../db/schema.ts) so V6 can activate it
       // per-workspace later without an auth-system migration.
       sso(),
+      ...scimPlugins(env),
     ],
   });
 }

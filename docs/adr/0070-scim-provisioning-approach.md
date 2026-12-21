@@ -1,6 +1,6 @@
 # ADR-0070: SCIM provisioning: use Better Auth's SCIM plugin for users, our own scoped code for membership
 
-- Status: Proposed (research spike KAM-63; the go decision is the product owner's)
+- Status: Accepted (go decided by the product owner on 2026-12-21; built as KAM-333)
 - Date: 2026-12-21
 - Deciders: Jian (product owner)
 
@@ -63,3 +63,13 @@ so pin the version; IdP interoperability (Okta, Entra, JumpCloud) always needs a
 
 Sources: better-auth.com/docs/plugins/scim and its reference page; the `@better-auth/scim` npm page (version,
 licence, peers); npm pages for `scimmy` and `@maroonedsoftware/scim`.
+
+## Proof result (KAM-333, 2026-12-21)
+
+Against a real Postgres with `FORCE ROW LEVEL SECURITY` on `workspace_members` (`test/integration/db/scim.test.ts`):
+the plugin runs once the Drizzle adapter has `transaction: true`; a managed connection issues a bearer token with
+`auth.api.createSCIMManagedConnection` (server-side only, no HTTP route); `POST /scim/v2/Users` creates a real
+Better Auth user and **no `workspace_members` row**. So the plugin never writes the table RLS guards, and option B
+holds. The plugin's hook for our side is `projection.reconcileUser`, which gets the full desired state (active flag
+and role grants) and the plugin's transaction. Writing the membership row there needs that transaction scoped to
+the workspace; the next slice does that.
