@@ -44,6 +44,8 @@ const ACTION_NAMES: Record<string, string> = {
   "DELETE /api/secrets/:name": "secret.delete",
   "PUT /api/byok/:provider": "byok.set",
   "DELETE /api/byok/:provider": "byok.delete",
+  "POST /api/scim/token": "scim.issue_token",
+  "DELETE /api/scim/token/:credentialId": "scim.revoke_token",
 };
 
 export function auditActionName(method: string, routePattern: string): string {

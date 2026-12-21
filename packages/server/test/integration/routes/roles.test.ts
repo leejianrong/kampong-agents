@@ -88,6 +88,9 @@ const ROUTES: Route[] = [
     permission: "byok:write",
   },
   { method: "DELETE", url: "/api/byok/openai", permission: "byok:write" },
+  { method: "GET", url: "/api/scim", permission: "scim:manage" },
+  { method: "POST", url: "/api/scim/token", permission: "scim:manage" },
+  { method: "DELETE", url: "/api/scim/token/scim_cred_x", permission: "scim:manage" },
 ];
 
 const ALLOWED: Record<string, string[]> = {

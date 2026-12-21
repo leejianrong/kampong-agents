@@ -13,6 +13,7 @@ import { buildSecurityTxt, type SecurityTxtConfig } from "./security-txt.js";
 import { registerUsageRoutes } from "./routes/usage.js";
 import { registerDeploymentRoutes } from "./routes/deployments.js";
 import { registerAuditRoutes } from "./routes/audit.js";
+import { registerScimRoutes } from "./routes/scim.js";
 import { registerAuditHook } from "./audit/audit.js";
 import { HostedRunManager, type HostedRunManagerOptions } from "./run/manager.js";
 import { HostedScheduler, type HostedSchedulerOptions } from "./run/scheduler.js";
@@ -160,6 +161,7 @@ export function createServer({
     // shape as the spec routes above.
     registerByokRoutes(app, { db, auth });
     registerSecretsRoutes(app, { db, auth });
+    registerScimRoutes(app, { db, auth });
 
     // KAN-1231 (ADR-0014): durable hosted execution. One HostedRunManager per
     // server holds the live in-flight runs and persists each to the `runs`
