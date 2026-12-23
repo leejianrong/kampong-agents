@@ -12,6 +12,7 @@ import { sso } from "@better-auth/sso";
 import * as schema from "../db/schema.js";
 import type { DbClient } from "../db/client.js";
 import { scimPlugins } from "./scim.js";
+import { trackTransactions } from "./scim-projection.js";
 import { getAuthBaseUrl, getAuthSecret, getGithubOAuthConfig } from "./env.js";
 
 // KAN-1226 (ADR-0015): Better Auth integration -- email+password and GitHub
@@ -62,7 +63,7 @@ export function createAuth(db: DbClient, env: NodeJS.ProcessEnv = process.env) {
     // leaving a workspace with no owner.
     disabledPaths: ["/organization/create"],
 
-    database: drizzleAdapter(db, {
+    database: drizzleAdapter(trackTransactions(db), {
       provider: "pg",
       // The SCIM plugin (KAM-333) refuses to run without native transactions.
       transaction: true,
