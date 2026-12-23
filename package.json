@@ -42,5 +42,10 @@
   },
   "allowScripts": {
     "@embedded-postgres/linux-x64@19.0.0-beta.20": true
+  },
+  "overrides": {
+    "htmlparser2": "^12.0.0",
+    "domutils": "^4.1.2",
+    "domhandler": "^6.0.1"
   }
 }
