@@ -6,7 +6,13 @@ import { runMigrations } from "../../../src/db/migrate.js";
 import { createDbClient, type DbClient } from "../../../src/db/client.js";
 import { createAuth, type AuthInstance } from "../../../src/auth/config.js";
 import { withWorkspaceScope } from "../../../src/db/workspace-scope.js";
-import { workspaceMembers, workspaces, user as userTable } from "../../../src/db/schema.js";
+import {
+  auditEvents,
+  session as sessionTable,
+  workspaceMembers,
+  workspaces,
+  user as userTable,
+} from "../../../src/db/schema.js";
 
 // KAM-333 (ADR-0070): Better Auth's SCIM plugin against a real Postgres with FORCE RLS on workspace_members.
 
@@ -66,7 +72,7 @@ describe.skipIf(!DATABASE_URL)("SCIM provisioning (KAM-333)", () => {
       }),
     );
 
-  it("creates, reads and deactivates a user, and shows what lands in our tables", async () => {
+  it("provisions a member, deactivates them (ending sessions) and reactivates", async () => {
     const { workspaceId, token } = await connect();
     const email = `scim-${randomUUID()}@example.com`;
 
@@ -84,10 +90,58 @@ describe.skipIf(!DATABASE_URL)("SCIM provisioning (KAM-333)", () => {
     const rows = await db.select().from(userTable).where(eq(userTable.email, email));
     expect(rows).toHaveLength(1);
 
-    // The plugin grants no access by itself: provisioning creates no membership (ADR-0070).
+    // Provisioning makes the user a member with the least-privileged role, and says so in the audit log.
     const members = await withWorkspaceScope(db, workspaceId, (tx) =>
       tx.select().from(workspaceMembers),
     );
-    expect(members).toEqual([]);
+    expect(members).toHaveLength(1);
+    expect(members[0]).toMatchObject({ userId: rows[0]!.id, role: "viewer" });
+    const events = () => withWorkspaceScope(db, workspaceId, (tx) => tx.select().from(auditEvents));
+    expect((await events()).map((e) => e.action)).toEqual(["scim.member_added"]);
+
+    // Same state again changes nothing.
+    const scimId = ((await created.json()) as { id: string }).id;
+    const put = (active: boolean) =>
+      scimRequest(token, "PUT", `/Users/${scimId}`, {
+        schemas: ["urn:ietf:params:scim:schemas:core:2.0:User"],
+        userName: email,
+        emails: [{ value: email, primary: true }],
+        active,
+      });
+    expect((await put(true)).status).toBe(200);
+    expect(await events()).toHaveLength(1);
+
+    // Deactivation removes the membership and ends the user's sessions (the plugin revokes them all once no SCIM
+    // source keeps the user active).
+    const userId = rows[0]!.id;
+    const [other] = await db
+      .insert(workspaces)
+      .values({ name: "Other", slug: `scim-other-${randomUUID()}` })
+      .returning();
+    workspaceIds.push(other!.id);
+    const mk = (activeOrganizationId: string) => ({
+      userId,
+      activeOrganizationId,
+      token: randomUUID(),
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    await db.insert(sessionTable).values([mk(workspaceId), mk(other!.id)]);
+    expect((await put(false)).status).toBe(200);
+    const after = await withWorkspaceScope(db, workspaceId, (tx) =>
+      tx.select().from(workspaceMembers),
+    );
+    expect(after).toEqual([]);
+    const left = await db.select().from(sessionTable).where(eq(sessionTable.userId, userId));
+    expect(left).toEqual([]);
+    expect((await events()).map((e) => e.action).sort()).toEqual([
+      "scim.member_added",
+      "scim.member_removed",
+    ]);
+
+    // Reactivation brings the member back.
+    expect((await put(true)).status).toBe(200);
+    expect(
+      await withWorkspaceScope(db, workspaceId, (tx) => tx.select().from(workspaceMembers)),
+    ).toHaveLength(1);
   });
 });

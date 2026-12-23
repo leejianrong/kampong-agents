@@ -249,8 +249,10 @@ the permission.
 `POST /api/scim/token` issues a token (the first call) or rotates it, `DELETE /api/scim/token/:credentialId` revokes
 one. The token is in the response that creates it and nowhere else. Rotating revokes the earlier credentials unless
 the body says `keepPrevious: true`, and `expiresInDays` (1 to 730, default 365) sets the lifetime. Both writes are
-audited as `scim.issue_token` and `scim.revoke_token`. Provisioned users do not become members yet: that is the
-next KAM-333 slice.
+audited as `scim.issue_token` and `scim.revoke_token`. A user the identity provider provisions becomes a member of that workspace with the `viewer` role (least privilege;
+group-to-role mapping is the next KAM-333 slice), and an `active: false` update removes the membership and ends the
+user's sessions. Both are audited as `scim.member_added` and `scim.member_removed` with actor `scim`. A repeat of the
+same state changes nothing, and an existing member's role is never overwritten by a provisioning call.
 
 Better Auth's own `owner` counts as admin and `member` as editor, so a workspace made before roles existed keeps
 working. A member may hold several roles (comma-separated) and gets the union. Editors can approve by default so a

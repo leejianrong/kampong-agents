@@ -1,4 +1,5 @@
 import { scim } from "@better-auth/scim";
+import { scimProjection } from "./scim-projection.js";
 
 // KAM-333 (ADR-0070): SCIM 2.0 provisioning through Better Auth's SCIM plugin.
 //
@@ -6,7 +7,7 @@ import { scim } from "@better-auth/scim";
 // exposes no /scim/v2 routes. Connections are the plugin's managed ones: one per workspace, `provisioningDomainId`
 // is the workspace id, and the bearer token is issued by a workspace admin route (routes/scim.ts), never by the
 // identity provider's side. The plugin stores identities and groups; it grants no access. Membership and roles are
-// written by our own projection inside the workspace's scope (see ADR-0070).
+// written by our own projection inside the workspace's scope (scim-projection.ts, ADR-0070).
 
 export const SCIM_SECRET_ENV = "SCIM_CREDENTIAL_HASH_SECRET";
 
@@ -26,6 +27,7 @@ export function scimPlugins(env: NodeJS.ProcessEnv = process.env) {
     scim({
       connections: [],
       managedConnections: { credentialHashSecret },
+      projection: scimProjection(),
     }),
   ];
 }
