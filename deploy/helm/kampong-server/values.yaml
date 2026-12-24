@@ -138,6 +138,8 @@ resources:
 #                            key, so it MUST have its own backup in the
 #                            homelab DR runbook, separate from the database
 #                            backup (ADR-0016 Consequences).
+#   - SCIM_CREDENTIAL_HASH_SECRET -- optional; 32+ characters. Setting it turns
+#                            on SCIM provisioning (KAM-333, docs/hosted/scim.md).
 # Example:
 #   extraEnv:
 #     - name: BYOK_ROOT_KEY

@@ -67,7 +67,7 @@ a trial with real staff, and **later** is worth doing but does not block either.
 | 7   | Model calls bypassed the egress guard (fixed; blocks are audited)     | first customer | KAM-337 (done)          |
 | 8   | Tenant isolation under concurrent runs is not tested end to end       | first customer | KAM-340, KAM-85         |
 | 9   | SSO (OIDC, SAML)                                                      | pilot          | KAM-62                  |
-| 10  | SCIM provisioning                                                     | pilot          | KAM-333                 |
+| 10  | SCIM provisioning (built; real Okta or Entra tenant check pending)    | pilot          | KAM-333                 |
 | 11  | SOC 2 readiness                                                       | pilot          | KAM-332                 |
 | 12  | One root key in a Kubernetes Secret, no KMS or rotation               | pilot          | KAM-334                 |
 | 13  | No NetworkPolicy or pod security in the chart                         | pilot          | KAM-335                 |

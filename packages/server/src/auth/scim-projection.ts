@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { and, eq, sql } from "drizzle-orm";
 import type { SCIMProjection } from "@better-auth/scim";
+import { ROLES, rolesOf } from "./roles.js";
 import type { DbClient, DbExecutor } from "../db/client.js";
 import { auditEvents, session, workspaceMembers } from "../db/schema.js";
 
@@ -34,11 +35,27 @@ export function trackTransactions(db: DbClient): DbClient {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The role a provisioned member gets until group mapping (KAM-333 slice 4) says otherwise: least privilege. */
+/** The role a provisioned member holds when no group of theirs maps to one: least privilege. */
 export const DEFAULT_SCIM_ROLE = "viewer";
+
+/**
+ * A group grants the role it is named after: "Editor", "editor" and " EDITOR " all mean editor. Any other group
+ * grants nothing, so an unrelated IdP group cannot raise anyone's access.
+ */
+export function roleForGroup(displayName: string): string | undefined {
+  const name = displayName.trim().toLowerCase();
+  return (ROLES as readonly string[]).includes(name) ? name : undefined;
+}
 
 export function scimProjection(): SCIMProjection {
   return {
+    roles: {
+      map: ({ source }) => {
+        const role = roleForGroup(source.displayName);
+        return role ? [role] : undefined;
+      },
+      exists: ({ role }) => (ROLES as readonly string[]).includes(role),
+    },
     async reconcileUser(input) {
       const tx = currentTx.getStore();
       if (!tx) throw new Error("SCIM projection ran outside a tracked transaction.");
@@ -53,12 +70,29 @@ export function scimProjection(): SCIMProjection {
         .from(workspaceMembers)
         .where(eq(workspaceMembers.userId, input.userId));
 
-      let action: "scim.member_added" | "scim.member_removed" | undefined;
+      // The IdP is authoritative for the users it provisions: the role is what their groups grant, or viewer.
+      const granted = new Set(input.grants.map((g) => g.role));
+      const wanted = ROLES.filter((r) => granted.has(r)).join(",") || DEFAULT_SCIM_ROLE;
+
+      let event: { action: string; detail: Record<string, unknown> } | undefined;
       if (input.active && !existing) {
         await tx
           .insert(workspaceMembers)
-          .values({ workspaceId, userId: input.userId, role: DEFAULT_SCIM_ROLE });
-        action = "scim.member_added";
+          .values({ workspaceId, userId: input.userId, role: wanted });
+        event = { action: "scim.member_added", detail: { role: wanted } };
+      } else if (input.active && existing) {
+        const current = new Set(rolesOf(existing.role));
+        const target = new Set(rolesOf(wanted));
+        const same = current.size === target.size && [...target].every((r) => current.has(r));
+        // Never leave a workspace with no admin because of a group change: that locks everyone out of settings.
+        const dropsAdmin = current.has("admin") && !target.has("admin");
+        if (!same && !(dropsAdmin && (await adminCount(tx)) <= 1)) {
+          await tx
+            .update(workspaceMembers)
+            .set({ role: wanted })
+            .where(eq(workspaceMembers.userId, input.userId));
+          event = { action: "scim.role_changed", detail: { from: existing.role, to: wanted } };
+        }
       } else if (!input.active && existing) {
         await tx.delete(workspaceMembers).where(eq(workspaceMembers.userId, input.userId));
         // Access ends now, not at the session's expiry. The plugin already revokes every session once no SCIM source
@@ -68,19 +102,24 @@ export function scimProjection(): SCIMProjection {
           .where(
             and(eq(session.userId, input.userId), eq(session.activeOrganizationId, workspaceId)),
           );
-        action = "scim.member_removed";
+        event = { action: "scim.member_removed", detail: { role: existing.role } };
       }
-      if (!action) return; // already in the desired state: the projection must be idempotent
+      if (!event) return; // already in the desired state: the projection must be idempotent
 
       await tx.insert(auditEvents).values({
         workspaceId,
         actor: "scim",
-        action,
+        action: event.action,
         target: input.userId,
         outcome: "allow",
-        detail:
-          action === "scim.member_added" ? { role: DEFAULT_SCIM_ROLE } : { role: existing?.role },
+        detail: event.detail,
       });
     },
   };
+}
+
+// Inside the workspace scope, so RLS limits this to the one workspace.
+async function adminCount(tx: DbExecutor): Promise<number> {
+  const rows = await tx.select({ role: workspaceMembers.role }).from(workspaceMembers);
+  return rows.filter((r) => rolesOf(r.role).includes("admin")).length;
 }

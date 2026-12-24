@@ -73,3 +73,21 @@ Better Auth user and **no `workspace_members` row**. So the plugin never writes 
 holds. The plugin's hook for our side is `projection.reconcileUser`, which gets the full desired state (active flag
 and role grants) and the plugin's transaction. Writing the membership row there needs that transaction scoped to
 the workspace; the next slice does that.
+
+## Outcome (KAM-333, 2026-12-24)
+
+Built as option B. Three decisions the slices settled:
+
+- **Membership** is written by `projection.reconcileUser` (`auth/scim-projection.ts`) through the plugin's own Drizzle
+  transaction, captured with `AsyncLocalStorage`, with `app.workspace_id` set inside it. The write commits or rolls
+  back with the SCIM request and passes FORCE RLS without a bypass.
+- **Roles** come from groups named after a role (case-insensitive); no group means `viewer`. The identity provider is
+  authoritative for provisioned users, except that a group change never removes a workspace's last admin. A
+  configurable mapping table was left out until a customer needs different group names.
+- **RLS on the `scim_*` tables: none.** The plugin resolves the bearer token and reads these tables before any
+  workspace is in scope, so a policy keyed on `app.workspace_id` would block its own reads. Isolation is the token:
+  each managed connection has one `provisioningDomainId` (the workspace) and every query filters on it. Our routes
+  never read these tables. Revisit if a route of ours ever does.
+
+Deactivation relies on the plugin ending every session of a user that no SCIM source keeps active; the projection also
+deletes the sessions working in that workspace, for a user who stays active through another source.

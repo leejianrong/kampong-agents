@@ -45,6 +45,7 @@ nav = [
     { "Architecture" = "hosted/architecture.md" },
     { "Flows" = "hosted/flows.md" },
     { "Data and trust" = "hosted/data-and-trust.md" },
+    { "SCIM provisioning" = "hosted/scim.md" },
     { "Enterprise readiness" = "hosted/enterprise-readiness.md" },
     { "Build plan" = "hosted/build-plan.md" },
   ] },
