@@ -144,4 +144,83 @@ describe.skipIf(!DATABASE_URL)("SCIM provisioning (KAM-333)", () => {
       await withWorkspaceScope(db, workspaceId, (tx) => tx.select().from(workspaceMembers)),
     ).toHaveLength(1);
   });
+
+  // A SCIM user in a fresh workspace, with helpers to read its membership and audit trail.
+  async function provisioned() {
+    const { workspaceId, token } = await connect();
+    const email = `scim-${randomUUID()}@example.com`;
+    const res = await scimRequest(token, "POST", "/Users", {
+      schemas: ["urn:ietf:params:scim:schemas:core:2.0:User"],
+      userName: email,
+      emails: [{ value: email, primary: true }],
+      active: true,
+    });
+    const scimId = ((await res.json()) as { id: string }).id;
+    const role = async () =>
+      (await withWorkspaceScope(db, workspaceId, (tx) => tx.select().from(workspaceMembers)))[0]
+        ?.role;
+    const actions = async () =>
+      (await withWorkspaceScope(db, workspaceId, (tx) => tx.select().from(auditEvents))).map(
+        (e) => e.action,
+      );
+    const group = async (displayName: string, members: string[] = [scimId]) => {
+      const g = await scimRequest(token, "POST", "/Groups", {
+        schemas: ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+        displayName,
+        members: members.map((value) => ({ value })),
+      });
+      expect(g.status).toBe(201);
+      return ((await g.json()) as { id: string }).id;
+    };
+    return { workspaceId, token, scimId, email, role, actions, group };
+  }
+
+  it("maps a group named after a role to that role, ignores other groups, and drops it with the group", async () => {
+    const { token, role, actions, group } = await provisioned();
+    expect(await role()).toBe("viewer");
+
+    await group("Engineering");
+    expect(await role()).toBe("viewer");
+
+    const editorGroup = await group("Editor");
+    expect(await role()).toBe("editor");
+    await group("approver");
+    expect(await role()).toBe("editor,approver");
+    expect(await actions()).toContain("scim.role_changed");
+
+    expect((await scimRequest(token, "DELETE", `/Groups/${editorGroup}`)).status).toBe(204);
+    expect(await role()).toBe("approver");
+  });
+
+  it("keeps the last admin even when their groups no longer grant admin", async () => {
+    const { workspaceId, scimId, email, role, actions, group, token } = await provisioned();
+    const adminGroup = await group("admin");
+    expect(await role()).toBe("admin");
+
+    await scimRequest(token, "DELETE", `/Groups/${adminGroup}`);
+    expect(await role()).toBe("admin");
+    expect((await actions()).filter((a) => a === "scim.role_changed")).toHaveLength(1);
+
+    // With a second admin in the workspace the demotion goes through.
+    const [other] = await db
+      .insert(userTable)
+      .values({ name: "Second", email: `second-${randomUUID()}@example.com`, emailVerified: true })
+      .returning();
+    await withWorkspaceScope(db, workspaceId, (tx) =>
+      tx.insert(workspaceMembers).values({ workspaceId, userId: other!.id, role: "admin" }),
+    );
+    const put = await scimRequest(token, "PUT", `/Users/${scimId}`, {
+      schemas: ["urn:ietf:params:scim:schemas:core:2.0:User"],
+      userName: email,
+      emails: [{ value: email, primary: true }],
+      active: true,
+    });
+    expect(put.status).toBe(200);
+    const roles = await withWorkspaceScope(db, workspaceId, (tx) =>
+      tx
+        .select({ userId: workspaceMembers.userId, role: workspaceMembers.role })
+        .from(workspaceMembers),
+    );
+    expect(roles.find((r) => r.userId !== other!.id)?.role).toBe("viewer");
+  });
 });
