@@ -44,3 +44,4 @@ site/
 
 # Tarballs from `npm run pack:release`.
 release/
+scripts/blind-audit/.port
