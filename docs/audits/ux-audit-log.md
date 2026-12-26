@@ -54,6 +54,16 @@ Things worth checking again, because they regress easily:
 
 Newest first. **Next audit due: 2026-11-30**, or sooner under the rules above.
 
+### Blind round 1: 2026-12-25
+
+- **Auditor:** one blind agent (no code, docs or board), local app, blank workspace, Replay. Process in
+  [blind-audit.md](blind-audit.md), report in [blind-audit-2026-12-25.md](blind-audit-2026-12-25.md). Epic 708,
+  cards KAM-375 to KAM-386.
+- **Not covered:** hosted mode, Live runs, an approval actually pausing, the assistant (no key).
+- **Verdict:** the happy path (template, one Run click, a clear result) works for a first-timer. Customising does
+  not: no starter fits "urgency plus approval", an edited prompt breaks the free Test Run, and the trigger,
+  validation and step-id screens speak developer.
+
 ### Round 2: 2026-11-23
 
 - **Auditors:** two, both driving the real app (run log and loops under stress with visual design; triggers end to end
