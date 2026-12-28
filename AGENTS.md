@@ -154,9 +154,10 @@ The pre-push hook (`.husky/pre-push`) runs lint + format:check + build + typeche
 - A new architectural decision, or a `QUESTIONS.md` default that turns out to be load-bearing, gets its own
   `docs/adr/NNNN-*.md`, numbered from the highest existing one (currently 0070).
 - Every bug or flake becomes a regression test before the fix.
-- **UX audits are periodic.** Two agents drive the real app in a browser and file findings as cards. The process,
-  the rules for when one is due (7 days since the last, or five merged UI slices) and the running log are in
-  `docs/audits/ux-audit-log.md`; read its newest row before starting UI work, and add a row after each round.
+- **UX review is continuous.** A checklist on every UI PR, plus an audit cycle every 2 weeks (a blind first-time-user
+  agent, then an informed agent, then triage into cards). The process and when a cycle is due are in
+  `docs/audits/review-process.md`; read the newest row of `docs/audits/ux-audit-log.md` before starting UI work, and add
+  a row after each cycle.
 - A change to a CLI command, spec field or step kind updates `docs/reference/` and the README in the same PR.
 
 ## Testing approach (see PLAN.md §Testing approach)

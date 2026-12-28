@@ -2,9 +2,9 @@
 
 One auditor agent uses the local app the way a first-time person would, knowing nothing about Kampong. It is
 **blind**: it cannot read the repo, the docs, the board or earlier audits, and its only way to act is a browser
-driver. It reports what is hard, confusing or broken, and is told to be critical. It sits beside the two-auditor
-round in [`ux-audit-log.md`](ux-audit-log.md): that round checks known risks and files cards, this one finds what
-people who know the product no longer see.
+driver. It reports what is hard, confusing or broken, and is told to be critical. It is stage 1 of the audit cycle in
+[`review-process.md`](review-process.md): it finds what people who know the product no longer see, and an informed pass
+then verifies its findings and checks known risks.
 
 ## Why it is blind
 
@@ -59,8 +59,8 @@ scripts/blind-audit/start.sh <run-dir>          # fresh blank workspace, app, dr
 scripts/blind-audit/stop.sh <run-dir>           # always, even on failure: lifts the lock
 ```
 
-Run it when the two-auditor round is due, before a demo or release, and after a large change to first-run screens.
-Add a row to [`ux-audit-log.md`](ux-audit-log.md) with the date, the verdict and the cards filed.
+Run it as stage 1 of each cycle (every 2 weeks, before a demo or release, and after a large change to first-run
+screens). The log row is added at triage; see [`review-process.md`](review-process.md).
 
 ## The auditor's brief
 

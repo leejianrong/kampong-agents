@@ -1,44 +1,10 @@
-# UX audits: how to run one, and the log
+# UX audits: the log
 
-A UX audit is two agents using the real app in a browser, as a first-time person would, and filing what is hard,
-unclear or broken as cards. The product is aimed at someone who can prompt an LLM but does not read traces for a
-living (ADR-0053, ADR-0063), so what they see is the product. This file is the process and the running log, so any
-agent can tell **when the next audit is due**.
-
-## When one is due
-
-Run an audit when **any** of these is true. Look at the newest row of the log below.
-
-- The last round is **7 days old or more**.
-- **Five or more UI slices** have merged since the last round (count merged PRs that touch `apps/canvas/`).
-- A release or a demo is coming.
-- A person asks for one.
-
-If you start a feature slice and the last round is overdue, run the audit first or say why it waits.
-
-## How to run one
-
-1. Read the log below, so you do not re-report what is known, and `pandan list --board 26` for open cards.
-2. Create an epic for the round (`pandan epic create "UX audit findings, round N"`), or reuse the open audit epic
-   if it still has open cards.
-3. Start **two** auditors, no more (the global limit is two subagents at once), each told to:
-   - drive the running app **through the browser only** (Playwright with Chromium: clicks, typing, keyboard), take
-     screenshots at each step and base every finding on them; reading code is only for suggesting a fix;
-   - run the app with `make try-demo` (Replay, no keys) and `make try` (blank), on a free port, stop it when done,
-     and not delete a `.try/` folder something else is using;
-   - check the board first and **comment on an existing card instead of filing a duplicate**;
-   - file **one card per finding**, 1-5 points, a specific outcome as the title, a description of
-     Why / Do / Done when / Not in scope, with a severity (high, med, low), at most 12 cards each, no assignee,
-     no cycle; change **no code**.
-4. The two auditors split the ground so they do not overlap:
-   - **Visual and information design**: the run log and Timeline, the canvas, density, wording, empty and error
-     states, contrast, keyboard use, light and dark, a desktop and a phone width.
-   - **Journeys and workflows**: start from a template, build and edit (by hand and with the assistant), test with
-     Replay and Live, read failures, approvals, triggers and deploy as far as they show locally, error messages,
-     the CLI help and the docs.
-5. Add a row to the log below **in the same PR as the first fix, or on its own if there is none**, with the date,
-   what was covered, the cards and an overall verdict. Update the status column as cards ship.
-6. Report to the owner: the cards by severity, what is good, what needs a decision.
+A UX audit cycle is a blind pass and an informed pass, both driving the real app in a browser as a first-time person
+would, followed by triage into cards. The process, the rules for when one is due and the merge-time checklist are in
+[`review-process.md`](review-process.md); the blind setup is in [`blind-audit.md`](blind-audit.md). This file is the
+running log, so any agent can tell **when the next cycle is due**: read its newest row before starting UI work, and
+add a row after each cycle.
 
 ## What the auditors have found to be true so far
 
@@ -52,9 +18,11 @@ Things worth checking again, because they regress easily:
 
 ## The log
 
-Newest first. **Next audit due: 2026-11-30**, or sooner under the rules above.
+Newest first. **Next cycle due: 2027-01-08**, or sooner under the rules in `review-process.md`.
 
 ### Blind round 1: 2026-12-25
+
+- **Informed pass:** skipped by choice, to start on the fixes. The findings are not yet reproduced by a second agent.
 
 - **Auditor:** one blind agent (no code, docs or board), local app, blank workspace, Replay. Process in
   [blind-audit.md](blind-audit.md), report in [blind-audit-2026-12-25.md](blind-audit-2026-12-25.md). Epic 708,
