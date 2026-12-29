@@ -1,6 +1,7 @@
 import type { RunEventMessage, RunState } from "./api.js";
 import { failedItems, loopAllFailed } from "./runErrors.js";
 import { missingSecretNames } from "./secretNames.js";
+import { explainError } from "./runReason.js";
 
 // What a run did to each step, read off the run's event stream (KAM-190). The canvas draws it on the nodes, and
 // the run bar (KAM-219) and the data picker (KAM-218) read the same record: each step's status, its last output
@@ -235,13 +236,18 @@ export function pillText(info: NodeRunInfo): string {
   return STATUS_LABEL[info.status];
 }
 
-/** The first line of a failure's reason, short enough for a card's summary line; the whole text is its tooltip. */
+/**
+ * A failure's reason for a card's summary line: the plain headline when the message is a known one (so a file path
+ * or a provider's notice never lands on the card), else its first line. The whole message is the tooltip.
+ */
 export function reasonLine(message: string | undefined): string | undefined {
-  const line = message
+  const first = message
     ?.split("\n")
     .find((l) => l.trim() !== "")
     ?.trim();
-  if (!line) return undefined;
+  if (!first || !message) return undefined;
+  const why = explainError(message);
+  const line = why.known ? why.headline : first;
   return line.length > 90 ? `${line.slice(0, 89)}…` : line;
 }
 

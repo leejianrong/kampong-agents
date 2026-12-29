@@ -32,4 +32,11 @@ describe("run pill", () => {
     expect(reasonLine("\n  first line\nsecond")).toBe("first line");
     expect(reasonLine("x".repeat(200))).toHaveLength(90);
   });
+
+  it("puts the plain headline on the card for a known failure, never a file path (KAM-376)", () => {
+    const raw = "No recorded model fixture at /tmp/run/fixtures/@model.sort.7f3a.json for sort.";
+    expect(reasonLine(raw)).toBe(
+      "This prompt and input have no recorded answer, so Replay cannot run it.",
+    );
+  });
 });
