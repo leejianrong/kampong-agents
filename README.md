@@ -29,7 +29,8 @@ flowchart LR
 - **First-party connectors** for Slack, Gmail, GitHub, Supabase and Alpha Vantage, and a pinned,
   digest-checked component model for your own.
 - **Templates to start from**, easiest first: `umbrella-check` (a free weather service, no key, no model),
-  `tidy-note` and `route-message` (one model step each), then `market-etl`, a scheduled price pipeline,
+  `tidy-note` and `route-message` (one model step each), `urgent-refunds` (rates urgency, and a refund waits for a
+  person's OK), then `market-etl`, a scheduled price pipeline,
   `support-triage`, an inbox assistant that drafts replies for a person to send, and `webhook-triage`, an alert
   webhook where a model decides and a person approves the Slack post. All run offline on recorded fixtures.
 

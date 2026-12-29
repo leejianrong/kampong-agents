@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=../../../spec/schemas/agent-spec.v1.0.schema.json
+#
+# urgent-refunds: a model rates how urgent a customer message is and what it is about, and a refund always waits for a
+# person's OK before it goes to billing. Replay uses a recorded answer, so it works with no key, and the recorded
+# message is a refund, so the first run stops at the approval.
+#
+#   kampong run agent.yaml --input "" --tools replay --model replay --fixtures fixtures
+#
+version: "1.1"
+vars:
+  message:
+    type: string
+    default: "URGENT: my order arrived with a cracked screen and I need my money back today, please."
+    description: "The customer message to sort"
+agent:
+  id: urgent-refunds
+  name: "Sort by urgency, ask before refunds"
+  role: "Front desk"
+  goal: "Rate how urgent a customer message is, and never send a refund on without a person's OK."
+  model:
+    provider: openrouter
+    name: anthropic/claude-sonnet-4.5
+    api_key: ${OPENROUTER_API_KEY}
+  workflow:
+    - step: sort
+      title: "Ask the model what it is about and how urgent it is"
+      action: sort_message
+      instructions: |-
+        You sort customer messages. Answer with exactly one topic and one urgency.
+      query: |-
+        Topic: refund, question or other? Urgency: urgent (needs an answer today), normal or low? Message: {{ vars.message }}
+      output_schema:
+        type: object
+        required: [topic, urgency]
+        properties:
+          topic:
+            type: string
+            enum: [refund, question, other]
+          urgency:
+            type: string
+            enum: [urgent, normal, low]
+    - step: route
+      title: "What kind is it?"
+      branch:
+        switch: "sort.topic"
+        cases:
+          refund:
+            - step: ok_refund
+              title: "Ask a person to approve the refund"
+              type: approval
+              message: "Refund request ({{ sort.urgency }} urgency): {{ vars.message }}\n\nSend it to billing?"
+            - step: to_billing
+              title: "Send to billing"
+              type: show
+              level: warning
+              text: "Approved. Send this refund request to billing ({{ sort.urgency }} urgency)."
+          question:
+            - step: to_support
+              title: "Send to support"
+              type: show
+              level: info
+              text: "This is a question ({{ sort.urgency }} urgency). Send it to support."
+        default:
+          - step: to_inbox
+            title: "Leave in the inbox"
+            type: show
+            level: info
+            text: "Nothing to do. Leave it in the inbox."

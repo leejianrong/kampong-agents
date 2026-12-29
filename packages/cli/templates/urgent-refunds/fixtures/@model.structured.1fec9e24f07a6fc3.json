@@ -1,0 +1,11 @@
+{
+  "kind": "model",
+  "call": "structured",
+  "request": "{\"call\":\"structured\",\"instructions\":\"You sort customer messages. Answer with exactly one topic and one urgency.\",\"model\":null,\"prompt\":\"User input: \\nStep: sort\\nAction: sort_message\\nQuery: Topic: refund, question or other? Urgency: urgent (needs an answer today), normal or low? Message: URGENT: my order arrived with a cracked screen and I need my money back today, please.\\nRespond with only a JSON object that matches this JSON Schema:\\n{\\n  \\\"type\\\": \\\"object\\\",\\n  \\\"properties\\\": {\\n    \\\"topic\\\": {\\n      \\\"type\\\": \\\"string\\\",\\n      \\\"enum\\\": [\\n        \\\"refund\\\",\\n        \\\"question\\\",\\n        \\\"other\\\"\\n      ]\\n    },\\n    \\\"urgency\\\": {\\n      \\\"type\\\": \\\"string\\\",\\n      \\\"enum\\\": [\\n        \\\"urgent\\\",\\n        \\\"normal\\\",\\n        \\\"low\\\"\\n      ]\\n    }\\n  },\\n  \\\"required\\\": [\\n    \\\"topic\\\",\\n    \\\"urgency\\\"\\n  ]\\n}\",\"temperature\":null}",
+  "outcome": {
+    "value": {
+      "topic": "refund",
+      "urgency": "urgent"
+    }
+  }
+}

@@ -35,6 +35,8 @@ const CASES = [
   { name: "tidy-note", input: "", asks: false },
   { name: "route-message", input: "", asks: false },
   { name: "market-etl", input: "", asks: false },
+  // A refund always waits for a person (KAM-375): the recorded message is a refund, so the first replay stops there.
+  { name: "urgent-refunds", input: "", asks: true },
   // The recorded ticket is an unsure one (KAM-283), so a replay stops at the approval step: asking a person is the
   // trust feature the first run should show.
   { name: "support-triage", input: "", asks: true },
