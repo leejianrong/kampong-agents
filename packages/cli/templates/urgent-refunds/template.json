@@ -1,0 +1,7 @@
+{
+  "title": "Sort by urgency, ask before refunds",
+  "summary": "Rate how urgent a message is, and wait for your OK before a refund goes on.",
+  "description": "Asks a model what a customer message is about and how urgent it is. A refund request always stops and waits for a person to approve it before it is sent to billing. It starts with a recorded answer, so you can try it without any key.",
+  "level": "basic",
+  "needs": "a model"
+}
