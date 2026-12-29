@@ -1087,6 +1087,11 @@ export function App({
   // A failed node's "See message" (KAM-190). Stable, because the canvas rebuilds its nodes when it changes.
   // The bottom run log (KAM-243) opens on it and picks the node's row.
   const [runLogOpen, setRunLogOpen] = useState(true);
+  // A new run, or a run picked from the Runs list, brings the log back after opening a step folded it (KAM-383).
+  const viewedRunId = runSession.viewed?.id;
+  useEffect(() => {
+    if (viewedRunId !== undefined) setRunLogOpen(true);
+  }, [viewedRunId]);
   const showRunMessageRef = useRef<(id: string) => void>(() => {});
   showRunMessageRef.current = (id) => {
     setRunLogOpen(true);
