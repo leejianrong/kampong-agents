@@ -241,7 +241,7 @@ export function RunControls({
         Runs
         {runs.length > 0 && (
           <span
-            className="md3-statusbar__badge"
+            className="md3-statusbar__badge md3-statusbar__badge--quiet"
             aria-label={`${runs.length} ${runs.length === 1 ? "run" : "runs"} this session`}
           >
             {" "}
