@@ -71,4 +71,14 @@ test.describe("390x844", () => {
     await expect(failed).toBeInViewport();
     expect((await failed.boundingBox())!.y - list.y).toBeLessThan(60);
   });
+
+  // KAM-385: the floating Steps button sat on the title of a panel that fills the screen.
+  test("the Steps button gives way while a panel is open", async ({ page }) => {
+    await page.goto(URL);
+    const steps = page.getByRole("button", { name: "Steps", exact: true });
+    await expect(steps).toBeVisible();
+    await page.getByRole("button", { name: "Test Run" }).first().click();
+    await expect(page.getByTestId("run-panel")).toBeVisible();
+    await expect(steps).toBeHidden();
+  });
 });

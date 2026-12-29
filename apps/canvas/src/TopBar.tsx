@@ -84,6 +84,7 @@ export function TopBar({
               className="md3-runbar__view"
               aria-pressed={editorActive}
               data-testid="view-editor"
+              title="Build the workflow on the canvas"
               onClick={onEditor}
             >
               Design
@@ -97,6 +98,7 @@ export function TopBar({
               aria-pressed={runsActive}
               data-testid="view-runs"
               data-runs-toggle
+              title="Look back at the runs from this session"
               onClick={onRuns}
             >
               Runs {runCount}
@@ -108,6 +110,7 @@ export function TopBar({
               className="md3-runbar__view"
               aria-pressed={evals.active}
               data-testid="view-evals"
+              title="Compare runs side by side"
               onClick={evals.onOpen}
             >
               Evals

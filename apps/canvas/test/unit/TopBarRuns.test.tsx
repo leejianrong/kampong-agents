@@ -36,5 +36,7 @@ describe("TopBar Runs view", () => {
       />,
     );
     expect(screen.getByTestId("view-evals").textContent).toBe("Evals");
+    // KAM-384: a first-timer who hovers the tab learns what it is.
+    expect(screen.getByTestId("view-evals").title).toBe("Compare runs side by side");
   });
 });

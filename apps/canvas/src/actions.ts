@@ -148,6 +148,7 @@ export function buildActions(ctx: ActionContext): ActionDescriptor[] {
     actions.push(
       form("vars", "vars", "status", "Vars", {
         keywords: ["variables", "spec vars"],
+        title: "Values you can change between runs, such as a list of tickers",
         ...(ctx.varCount ? { detail: String(ctx.varCount) } : {}),
       }),
       ...(ctx.hasSecrets
@@ -157,9 +158,9 @@ export function buildActions(ctx: ActionContext): ActionDescriptor[] {
               ...(ctx.missingSecrets
                 ? {
                     tone: ctx.replay ? ("quiet" as const) : ("warn" as const),
-                    ...(ctx.replay && {
-                      title: "Replay uses recorded data, so these are only needed for Live runs",
-                    }),
+                    title: ctx.replay
+                      ? "Replay uses recorded data, so these are only needed for Live runs"
+                      : "Keys this workflow needs that have no value yet: open to set them",
                     badge: {
                       count: ctx.missingSecrets,
                       words: `${ctx.missingSecrets} missing`,
@@ -171,6 +172,7 @@ export function buildActions(ctx: ActionContext): ActionDescriptor[] {
         : []),
       form("guardrails", "guardrails", "status", "Guardrails", {
         keywords: ["limits", "approval", "safety"],
+        title: "Limits, and when a run stops to ask a person",
       }),
       ...(ctx.hasChecks
         ? [

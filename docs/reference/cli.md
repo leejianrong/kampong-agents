@@ -156,8 +156,9 @@ kampong templates [--json]
 `title`, `description`, `summary` (one line for the picker), `level` (`basic`, `intermediate` or `advanced`) and
 `needs` (what it takes to run live, in words) come from the folder's `template.json`; `stepKinds` and `runsOffline`
 are worked out from the spec and the `fixtures/` folder. The levels are defined in ADR-0068. The command
-copies nothing; copy the folder yourself, or choose the template in `kampong dev` (see above). Today there are six. The basic ones need nothing, or one model, and ship a recording:
-`umbrella-check` (a free weather service, no key, no model), `tidy-note` and `route-message` (one model step each).
+copies nothing; copy the folder yourself, or choose the template in `kampong dev` (see above). Today there are seven. The basic ones need nothing, or one model, and ship a recording:
+`umbrella-check` (a free weather service, no key, no model), `tidy-note` and `route-message` (one model step each),
+and `urgent-refunds` (a model rates urgency, and a refund always waits for a person's OK).
 The others are `market-etl`, a scheduled price pipeline (see
 [Scheduled data pipelines](../tutorial/pipelines.md)), `support-triage`, an inbox assistant that drafts replies, and `webhook-triage`, an alert webhook where a model decides and a person approves the Slack post.
 

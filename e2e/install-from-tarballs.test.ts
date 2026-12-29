@@ -67,6 +67,7 @@ describe("kampong installed from tarballs, in a folder with no clone of the repo
       "support-triage",
       "tidy-note",
       "umbrella-check",
+      "urgent-refunds",
       "webhook-triage",
     ]);
   });
