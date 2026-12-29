@@ -21,8 +21,10 @@ describe("groupFailures", () => {
     ];
     const groups = groupFailures(items);
     expect(groups.map((g) => g.items.length)).toEqual([22, 1]);
-    expect(groups[0]!.reason).toBe("This input has no recorded answer, so Replay cannot run it.");
-    expect(groups[0]!.action).toMatch(/Run it live once/);
+    expect(groups[0]!.reason).toBe(
+      "This prompt and input have no recorded answer, so Replay cannot run it.",
+    );
+    expect(groups[0]!.action).toMatch(/run it live once/);
     expect(groups[1]!.reason).toMatch(/usage limit/);
     // KAM-299: a short phrase a banner can put after a count.
     expect(groups.map((g) => g.brief)).toEqual(["had no recorded answer", "hit the usage limit"]);

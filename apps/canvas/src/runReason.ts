@@ -35,8 +35,9 @@ export function explainError(message: string): Reason {
   // KAM-281: Replay answers from recordings and never falls back to a live call; this input has none.
   if (/No recorded (model )?fixture/i.test(message)) {
     return {
-      headline: "This input has no recorded answer, so Replay cannot run it.",
-      action: "Run it live once, or clear the input and use the recorded one.",
+      headline: "This prompt and input have no recorded answer, so Replay cannot run it.",
+      action:
+        "Undo your last change (Ctrl+Z) to use the recorded answer, or run it live once to record a new one (needs an AI account).",
       fix: "replay_missing",
       brief: "had no recorded answer",
       known: true,

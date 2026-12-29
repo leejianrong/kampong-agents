@@ -49,7 +49,9 @@ describe("explainError: a Replay with no recording (KAM-281)", () => {
       const r = explainError(m);
       expect(r.known).toBe(true);
       expect(r.fix).toBe("replay_missing");
-      expect(r.headline).toBe("This input has no recorded answer, so Replay cannot run it.");
+      expect(r.headline).toBe(
+        "This prompt and input have no recorded answer, so Replay cannot run it.",
+      );
       expect(r.action).toMatch(/live|clear/i);
       expect(`${r.headline} ${r.action}`).not.toMatch(/--|fixtures\/|\.json|@model/);
     },
