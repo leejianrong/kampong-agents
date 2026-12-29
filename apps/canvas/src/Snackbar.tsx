@@ -5,6 +5,8 @@
 
 export interface SnackbarAction {
   label: string;
+  /** The keyboard shortcut for the same action, shown as the button's tooltip. */
+  hint?: string;
   onClick: () => void;
   /** The pointer or keyboard focus is on the link: the caller keeps the toast up until it leaves. */
   onHold?: (held: boolean) => void;
@@ -22,6 +24,7 @@ export function Snackbar({ message, action }: { message: string | null; action?:
                 type="button"
                 className="md3-snackbar__action md3-label-large"
                 data-testid="toast-action"
+                title={action.hint}
                 onClick={action.onClick}
                 onMouseEnter={() => action.onHold?.(true)}
                 onMouseLeave={() => action.onHold?.(false)}

@@ -168,7 +168,7 @@ const DRAFT_FORMS: OpenForm[] = ["vars", "trigger", "steps", "variables"];
 
 // KAM-181: how long the changed lines stay marked and the toast stays up.
 const SAVE_FEEDBACK_MS = 4000;
-const UNDO_TOAST_MS = 8000;
+const UNDO_TOAST_MS = 12000;
 
 interface ToastState {
   text: string;
@@ -1978,6 +1978,7 @@ export function App({
                 {...(toast?.action && {
                   action: {
                     label: toast.action === "undo" ? "Undo" : "Redo",
+                    hint: toast.action === "undo" ? "Undo (Ctrl+Z)" : "Redo (Ctrl+Shift+Z)",
                     onClick: () => void stepHistory(toast.action!),
                     onHold: setToastHeld,
                   },
