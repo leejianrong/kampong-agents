@@ -32,6 +32,21 @@ Newest first. **Next cycle due: 2027-01-08**, or sooner under the rules in `revi
   not: no starter fits "urgency plus approval", an edited prompt breaks the free Test Run, and the trigger,
   validation and step-id screens speak developer.
 
+| Card    | Finding                                                           | Sev   | Status                                                                         |
+| ------- | ----------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------ |
+| KAM-375 | A starter for "urgency, and a refund waits for my OK"             | high  | Done, #433 (`urgent-refunds`)                                                  |
+| KAM-376 | An edited prompt breaks the free Test Run, in file-path words     | high  | Done, #425 (plain headline, Undo offered, no path on the card)                 |
+| KAM-377 | Trigger panel full of jargon                                      | high  | Done, #429 (tooltips and plain intro; the words behind a fold are not done)    |
+| KAM-378 | Card says Manual, panel says no trigger                           | high  | Done, #429                                                                     |
+| KAM-379 | Raw schema message for an empty Step ID                           | high  | Done, #427 (odd ids still allowed: valid in 1.1; title-vs-id rename not checked) |
+| KAM-380 | Approval showed only "Skipped"                                    | high  | Done, #428 (card says it did not ask; whether it should always pause is open)  |
+| KAM-381 | Red badge on Runs after a success                                 | med   | Done, #424                                                                     |
+| KAM-382 | Undo toast gone in 8s, Ctrl+Z not mentioned                       | med   | Done, #426                                                                     |
+| KAM-383 | Step editor cramped with the run log open                         | med   | Done, #430 (app scrolled away), #434 (log folds when a step opens)             |
+| KAM-384 | Vars, Secrets, Guardrails, Evals unexplained                      | med   | Done, #432 (tooltips; naming the missing secret and `{{ }}` help not done)     |
+| KAM-385 | Phone: Steps button over the panel title; log is a full-screen sheet | med | Done, #431 (the sheet is the KAM-273 design, left as is)                       |
+| KAM-386 | First Tab lands at the bottom bar                                 | low   | Closed, not reproducible (focus continued from the auditor's last click)       |
+
 ### Round 2: 2026-11-23
 
 - **Auditors:** two, both driving the real app (run log and loops under stress with visual design; triggers end to end
