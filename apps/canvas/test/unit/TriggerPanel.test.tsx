@@ -65,13 +65,21 @@ describe("TriggerPanel", () => {
 
   it("says so when there is no trigger", () => {
     setup();
-    expect(screen.getByText("This spec has no trigger.")).toBeTruthy();
+    expect(screen.getByText(/No trigger yet/)).toBeTruthy();
+  });
+
+  it("explains each kind of trigger in plain words on its button (KAM-377)", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Add webhook" }).title).toMatch(
+      /Another app starts it when something happens/,
+    );
+    expect(screen.getByRole("button", { name: "Add schedule" }).title).toMatch(/set times/);
   });
 
   it("says a trigger does not fire by itself while building locally, and links to how to deploy (KAM-289)", () => {
     setup({ local: true, trigger: { type: "schedule", every: "5m" } });
     const note = screen.getByTestId("trigger-local-note");
-    expect(note.textContent).toContain("does not start by itself");
+    expect(note.textContent).toContain("does not start anything by itself");
     expect(note.textContent).toContain("only when you press Run");
     const link = within(note).getByRole("link", { name: /deploy/i });
     expect(link.getAttribute("href")).toContain("kampong-serve");
