@@ -127,6 +127,10 @@ export function WorkflowStepForm({
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (step.trim() === "") {
+      setErrors(["Give this step a short name, like refund_ok."]);
+      return;
+    }
     let result;
     if (kind === "branch") {
       result = buildWorkflowStepFromForm({
@@ -295,9 +299,13 @@ export function WorkflowStepForm({
           className="md3-text-field"
           value={step}
           autoFocus={initial !== undefined}
+          aria-describedby="step-id-hint"
           onChange={(e) => setStep(e.target.value)}
         />
       </label>
+      <p id="step-id-hint" className="md3-body-small md3-field__hint">
+        A short name, like refund_ok. Later steps use it to read this step's result.
+      </p>
 
       {kind === "action" && (
         <>
