@@ -267,7 +267,7 @@ describe("undo and redo (KAM-183)", () => {
       expect(screen.getByTestId("toast-action")).toBeTruthy();
       fireEvent.mouseLeave(link);
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(9_000);
+        await vi.advanceTimersByTimeAsync(13_000);
       });
       expect(toast().textContent).toBe("");
     } finally {

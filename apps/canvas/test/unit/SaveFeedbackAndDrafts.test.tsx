@@ -149,8 +149,9 @@ describe("save feedback (KAM-181)", () => {
     await waitFor(() => expect(region.textContent).toMatch(/^Saved/));
     // KAM-183: the toast carries an Undo link.
     expect(screen.getByTestId("toast-action").textContent).toBe("Undo");
+    expect(screen.getByTestId("toast-action").title).toBe("Undo (Ctrl+Z)");
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(8500);
+      await vi.advanceTimersByTimeAsync(12500);
     });
     expect(region.textContent).toBe("");
   });
