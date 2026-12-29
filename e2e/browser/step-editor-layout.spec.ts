@@ -115,6 +115,8 @@ test("opening a step after a run does not scroll the app away", async ({ page })
   await expect(page.getByTestId("steps-panel")).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.getByRole("banner")).toBeInViewport();
+  // The run log folds to its header so the editor has the room; its toggle brings it back (KAM-383).
+  await expect(page.getByTestId("run-log-toggle")).toHaveAttribute("aria-expanded", "false");
 });
 
 // KAM-198: on a version 1.0 spec each panel says what needs 1.1 as one paragraph in its card. It used to be cut

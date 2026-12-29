@@ -979,6 +979,9 @@ export function App({
     if (id !== null && runStatus[id]?.status === "failed") {
       setRunLogOpen(true);
       runTracker.showMessage(id);
+    } else if (id !== null) {
+      // The editor gets the room: the log folds to its header, and its toggle brings it back (KAM-383).
+      setRunLogOpen(false);
     }
     if (unsavedInput()) setPending({ select: id });
     else applySelect(id);
