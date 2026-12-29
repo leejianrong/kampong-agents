@@ -138,7 +138,7 @@ for (const size of [
       page,
     }) => {
       await openPanel(page, "Test Run");
-      await page.getByLabel("Input").fill("keep me");
+      await page.getByLabel("Input", { exact: true }).fill("keep me");
       await page.getByTestId("run-button").click();
       await expect(page.getByTestId("run-status")).toContainText(/completed|Finished/, {
         timeout: 20000,
@@ -150,7 +150,7 @@ for (const size of [
 
       await openPanel(page, "Test Run");
       await expect(page.getByTestId("run-status")).toContainText(/completed|Finished/);
-      await expect(page.getByLabel("Input")).toHaveValue("keep me");
+      await expect(page.getByLabel("Input", { exact: true })).toHaveValue("keep me");
     });
   });
 }
