@@ -130,7 +130,10 @@ describe("Run bar", () => {
     fireEvent.click(screen.getByTestId("runs-drawer-toggle"));
     const rows = within(screen.getByTestId("runs-drawer")).getAllByTestId("run-with");
     expect(rows.map((r) => r.textContent)).toEqual(["input: second", "input: first"]);
-    expect(screen.getByLabelText("2 runs this session")).toBeTruthy();
+    // A count of runs is not an alarm, so the badge is neutral even when a run had failures (KAM-381).
+    expect(screen.getByLabelText("2 runs this session").className).toContain(
+      "md3-statusbar__badge--quiet",
+    );
     // Escape closes it from anywhere.
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.queryByTestId("runs-drawer")).toBeNull();
