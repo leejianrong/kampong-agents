@@ -2362,6 +2362,14 @@ select.md3-text-field {
   }
 }
 
+/* A phone: a docked panel fills the width and leaves the canvas a sliver, so the floating Steps button would sit on
+   the panel's title. It comes back when the panel closes (KAM-385). */
+@media (max-width: 600px) {
+  .md3-app:has(.md3-app__side-pane > :not([hidden])) .md3-palette--collapsed {
+    display: none;
+  }
+}
+
 .md3-picker {
   display: flex;
   flex-direction: column;
