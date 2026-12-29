@@ -245,6 +245,9 @@ export function reasonLine(message: string | undefined): string | undefined {
   return line.length > 90 ? `${line.slice(0, 89)}…` : line;
 }
 
+/** What a card says under an approval step the run went past without stopping (KAM-380). */
+export const APPROVAL_DID_NOT_ASK = "Did not ask: nothing in this run needed a person.";
+
 /** A glyph for each status, drawn with the label (hidden from a screen reader: the label says it). */
 export const STATUS_ICON: Record<NodeRunStatus, string> = {
   running: "↻",

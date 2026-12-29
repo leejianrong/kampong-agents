@@ -49,7 +49,13 @@ import {
 } from "./loopGroups.js";
 import { dragOutcome } from "./nodeDrag.js";
 import { shownMessage } from "./runMessages.js";
-import { STATUS_ICON, pillText, reasonLine, type NodeRunInfo } from "./runStatus.js";
+import {
+  APPROVAL_DID_NOT_ASK,
+  STATUS_ICON,
+  pillText,
+  reasonLine,
+  type NodeRunInfo,
+} from "./runStatus.js";
 
 // Renders the block canvas (PLAN.md affordance: "Trigger -> Tools ->
 // Workflow -> Guardrails"). Node color roles map to Material Design 3
@@ -507,6 +513,10 @@ export function Canvas({
                   mark={marks?.[node.id]}
                   {...(run.status === "failed" && { reason: reasonLine(run.message) })}
                   {...(run.status === "passed" && { shown: shownMessage(run.output) })}
+                  {...(run.status === "skipped" &&
+                    node.data["type"] === "approval" && {
+                      shown: { message: APPROVAL_DID_NOT_ASK, level: "info" as const },
+                    })}
                 />
                 <RunBadge
                   nodeId={node.id}

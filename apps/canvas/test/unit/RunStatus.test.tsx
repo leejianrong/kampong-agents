@@ -267,6 +267,34 @@ function Harness({ api }: { api: ApiClient }) {
   );
 }
 
+describe("a skipped approval on the canvas (KAM-380)", () => {
+  it("says on its card that it did not ask, in a neutral line", () => {
+    const { spec } = parseSpec(`version: "1.1"
+agent:
+  id: refunds
+  name: Refunds
+  role: R
+  goal: G
+  workflow:
+    - step: ok_refund
+      type: approval
+      message: Refund this?
+`);
+    const graph = specToGraph(spec!);
+    const id = graph.nodes.find((n) => n.data["type"] === "approval")!.id;
+    render(
+      <Canvas
+        graph={graph}
+        layout={{ [id]: { x: 0, y: 0 } }}
+        runStatus={{ [id]: { status: "skipped" } }}
+      />,
+    );
+    expect(screen.getByTestId("card-shown-message").textContent).toBe(
+      "Did not ask: nothing in this run needed a person.",
+    );
+  });
+});
+
 describe("run status on the canvas", () => {
   it("updates nodes live, links a failure to its message, and clears on the next run", async () => {
     let push: (m: RunEventMessage) => void = () => {};
