@@ -107,6 +107,13 @@ const KIND_LABEL: Record<TriggerType, string> = {
   poll: "Poll",
 };
 
+// What each kind means to someone who has not met the word (KAM-377): the button's tooltip.
+const KIND_MEANS: Record<TriggerType, string> = {
+  webhook: "Another app starts it when something happens there (a new issue, an alert, a message).",
+  schedule: "It starts by itself at set times, such as every weekday at 09:00.",
+  poll: "It checks another app every so often and starts for anything new.",
+};
+
 // `when` and `map` run as a request arrives and read only `trigger`; a poll's `items` and `id` read the op's own
 // result. Neither has the spec's steps or vars to check, so each gets its own kind of scope.
 const INGRESS: ExpressionScope = { vars: [], steps: [], trigger: [], kind: "ingress" };
@@ -287,6 +294,15 @@ export function TriggerPanel({
               type="button"
               className="md3-button md3-button-tonal"
               disabled={busy || form !== null || (type !== "webhook" && !modern)}
+              title={
+                form !== null
+                  ? "Save or cancel the trigger form that is open first."
+                  : busy
+                    ? "Saving, one moment."
+                    : type !== "webhook" && !modern
+                      ? "Needs a version 1.1 spec."
+                      : KIND_MEANS[type]
+              }
               onClick={() => open(type)}
             >
               {trigger === undefined ? `Add ${type}` : `Use ${type}`}
@@ -294,8 +310,10 @@ export function TriggerPanel({
           ))}
         </div>
         <p className="md3-body-small md3-field__hint">
-          How a deployed run starts, while <code>kampong serve</code> is up. A spec with no trigger
-          still runs with <code>kampong run</code> and Test Run.
+          What starts this workflow. A webhook is another app starting it when something happens
+          there; a schedule starts it at set times; a poll checks another app every so often. With
+          no trigger it runs only when you press Run. Triggers work once it is deployed, or locally
+          while <code>kampong serve</code> is up.
         </p>
         {!modern && (
           <VersionGate what="Schedule and poll triggers, and a webhook's auth, filter, map and response mode" />
@@ -328,8 +346,8 @@ export function TriggerPanel({
                 {choice("Authentication", "auth", [
                   ["", form.preset ? "From the preset" : "Open (no check)"],
                   ["none", "None, explicitly"],
-                  ["bearer", "Bearer token"],
-                  ["hmac", "HMAC signature"],
+                  ["bearer", "A shared password (bearer token)"],
+                  ["hmac", "A signed message (HMAC)"],
                 ])}
                 {form.auth !== "none" && (form.auth || form.preset) && (
                   <>
@@ -379,7 +397,7 @@ export function TriggerPanel({
             {form.type === "schedule" && (
               <>
                 {choice("Runs", "schedule", [
-                  ["cron", "On a cron schedule"],
+                  ["cron", "On a time pattern (cron)"],
                   ["every", "At an interval"],
                 ])}
                 {form.schedule === "every" ? (
@@ -410,7 +428,7 @@ export function TriggerPanel({
                     })}
                     {text("Time zone", "tz", {
                       placeholder: "UTC",
-                      hint: "An IANA name such as Asia/Singapore; blank is UTC.",
+                      hint: "A place name such as Asia/Singapore; blank is UTC.",
                     })}
                     <SchedulePreviewNote cron={form.cron ?? ""} tz={form.tz ?? ""} />
                   </>
@@ -507,12 +525,15 @@ export function TriggerPanel({
         )}
 
         {trigger === undefined && form === null && (
-          <p className="md3-body-medium">This spec has no trigger.</p>
+          <p className="md3-body-medium">
+            No trigger yet (the card says Manual): it runs only when you press Run. Pick one above
+            to start it on a schedule or when something happens in another app.
+          </p>
         )}
         {trigger !== undefined && local && (
           <p className="md3-body-small md3-trigger__local" data-testid="trigger-local-note">
-            Not running here: while you build, this does not start by itself. It runs only when you
-            press Run. To have it run on its own,{" "}
+            While you build, this trigger does not start anything by itself: a run starts only when
+            you press Run. To have it run on its own at its time or event,{" "}
             <a
               href={trigger.type === "webhook" ? WEBHOOK_DOC : DEPLOY_DOC}
               target="_blank"
