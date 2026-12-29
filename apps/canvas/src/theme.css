@@ -1014,6 +1014,9 @@ select.md3-text-field {
   flex-direction: column;
   width: 100vw;
   height: 100vh;
+  /* The app fills the window and its panes scroll inside it. Clip, not hidden: a focused field must not be able to
+     scroll the whole app up and take the header out of view (KAM-383). */
+  overflow: clip;
   background: var(--md-sys-color-surface);
 }
 
@@ -3690,7 +3693,7 @@ select.md3-text-field {
 
 /* UX baseline finding 5: while a panel or the inspector is docked, the run log gives the canvas more height. */
 .md3-app:has(.md3-app__side-pane > :not([hidden])) .md3-runlog__body {
-  height: var(--runlog-body-h, min(9rem, 22vh));
+  height: var(--runlog-body-h, min(7rem, 18vh));
 }
 
 .md3-runlog__body {

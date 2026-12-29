@@ -105,6 +105,18 @@ test("Save step can be scrolled to and clicked", async ({ page }) => {
   await save.click();
 });
 
+// KAM-383: opening a step after a run used to scroll the whole app up by about 120px, taking the header out of view.
+test("opening a step after a run does not scroll the app away", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(URL);
+  await page.getByTestId("run-button").click();
+  await expect(page.getByTestId("runbar-status")).toContainText(/Finished|completed/);
+  await page.locator(".react-flow__node").nth(2).click();
+  await expect(page.getByTestId("steps-panel")).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByRole("banner")).toBeInViewport();
+});
+
 // KAM-198: on a version 1.0 spec each panel says what needs 1.1 as one paragraph in its card. It used to be cut
 // into flex columns that ran off the card.
 for (const [button, what] of [
