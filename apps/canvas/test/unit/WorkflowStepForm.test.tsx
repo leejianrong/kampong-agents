@@ -24,6 +24,18 @@ describe("WorkflowStepForm", () => {
     expect(onSubmit).toHaveBeenCalledWith({ step: "parse_request", action: "extract_entities" });
   });
 
+  it("asks for a name in plain words when the Step ID is empty (KAM-379)", () => {
+    const onSubmit = vi.fn();
+    render(<WorkflowStepForm onSubmit={onSubmit} onCancel={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save step" }));
+
+    expect(screen.getByText("Give this step a short name, like refund_ok.")).toBeTruthy();
+    expect(screen.queryByText(/Too small/)).toBeNull();
+    expect(screen.getByLabelText("Step ID").getAttribute("aria-describedby")).toBe("step-id-hint");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("sets confidence_gate: true when the checkbox is checked", () => {
     const onSubmit = vi.fn();
     render(<WorkflowStepForm onSubmit={onSubmit} onCancel={vi.fn()} />);
