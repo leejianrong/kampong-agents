@@ -125,6 +125,17 @@ describe("TriggerPanel", () => {
     }
   });
 
+  it("keeps the rarely needed webhook fields behind Advanced, open when the trigger already uses them (KAM-377)", () => {
+    setup({ trigger: { type: "webhook" } as never });
+    fireEvent.click(screen.getByRole("button", { name: /edit/i }));
+    const fold = () => document.querySelector("details.md3-trigger-advanced") as HTMLDetailsElement;
+    expect(fold().open).toBe(false);
+    cleanup();
+    setup({ trigger: { type: "webhook", when: "trigger.body.ok" } as never });
+    fireEvent.click(screen.getByRole("button", { name: /edit/i }));
+    expect(fold().open).toBe(true);
+  });
+
   it("adds a webhook with a preset: validates, then saves the built trigger", async () => {
     const { onSave } = setup();
     click("Add webhook");

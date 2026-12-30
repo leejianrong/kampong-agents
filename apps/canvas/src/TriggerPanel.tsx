@@ -336,13 +336,6 @@ export function TriggerPanel({
                 ])}
                 {form.respond === "sync" &&
                   text("Timeout (ms)", "timeout_ms", { placeholder: "30000" })}
-                {choice("Preset", "preset", [
-                  ["", "None"],
-                  ["github", "GitHub"],
-                  ["slack", "Slack"],
-                  ["alertmanager", "Alertmanager"],
-                  ["generic", "Generic signed body"],
-                ])}
                 {choice("Authentication", "auth", [
                   ["", form.preset ? "From the preset" : "Open (no check)"],
                   ["none", "None, explicitly"],
@@ -357,40 +350,53 @@ export function TriggerPanel({
                     })}
                   </>
                 )}
-                {form.auth === "hmac" && (
-                  <>
-                    {text("Signature header", "header", { placeholder: "x-hub-signature-256" })}
-                    {choice("Algorithm", "algo", [
-                      ["", "sha256 (default)"],
-                      ["sha256", "sha256"],
-                      ["sha1", "sha1"],
-                    ])}
-                    {choice("Encoding", "encoding", [
-                      ["", "hex (default)"],
-                      ["hex", "hex"],
-                      ["base64", "base64"],
-                    ])}
-                    {text("Prefix", "prefix", { placeholder: "sha256=" })}
-                    {text("Timestamp header", "timestamp_header", { placeholder: "x-timestamp" })}
-                    {text("Window (seconds)", "window_s", { placeholder: "300" })}
-                    {text("Signed text", "payload", { placeholder: "{timestamp}.{body}" })}
-                  </>
-                )}
-                <ExpressionField
-                  label="When"
-                  value={form.when ?? ""}
-                  scope={scoped(INGRESS)}
-                  placeholder='trigger.headers.`x-github-event` = "push"'
-                  onChange={(when) => patch({ when })}
-                />
-                <ExpressionField
-                  label="Map (name: expression, one per line)"
-                  value={form.map ?? ""}
-                  scope={scoped(INGRESS)}
-                  lines
-                  placeholder="repo: trigger.repository.full_name"
-                  onChange={(map) => patch({ map })}
-                />
+                <details
+                  className="md3-trigger-advanced"
+                  open={Boolean(form.preset || form.when || form.map || form.auth === "hmac")}
+                >
+                  <summary className="md3-label-large">Advanced</summary>
+                  {choice("Preset", "preset", [
+                    ["", "None"],
+                    ["github", "GitHub"],
+                    ["slack", "Slack"],
+                    ["alertmanager", "Alertmanager"],
+                    ["generic", "Generic signed body"],
+                  ])}
+                  {form.auth === "hmac" && (
+                    <>
+                      {text("Signature header", "header", { placeholder: "x-hub-signature-256" })}
+                      {choice("Algorithm", "algo", [
+                        ["", "sha256 (default)"],
+                        ["sha256", "sha256"],
+                        ["sha1", "sha1"],
+                      ])}
+                      {choice("Encoding", "encoding", [
+                        ["", "hex (default)"],
+                        ["hex", "hex"],
+                        ["base64", "base64"],
+                      ])}
+                      {text("Prefix", "prefix", { placeholder: "sha256=" })}
+                      {text("Timestamp header", "timestamp_header", { placeholder: "x-timestamp" })}
+                      {text("Window (seconds)", "window_s", { placeholder: "300" })}
+                      {text("Signed text", "payload", { placeholder: "{timestamp}.{body}" })}
+                    </>
+                  )}
+                  <ExpressionField
+                    label="When"
+                    value={form.when ?? ""}
+                    scope={scoped(INGRESS)}
+                    placeholder='trigger.headers.`x-github-event` = "push"'
+                    onChange={(when) => patch({ when })}
+                  />
+                  <ExpressionField
+                    label="Map (name: expression, one per line)"
+                    value={form.map ?? ""}
+                    scope={scoped(INGRESS)}
+                    lines
+                    placeholder="repo: trigger.repository.full_name"
+                    onChange={(map) => patch({ map })}
+                  />
+                </details>
               </>
             )}
 

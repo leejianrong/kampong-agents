@@ -4709,3 +4709,8 @@ select.md3-text-field {
   padding: 0.5rem 0.5rem;
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
+
+.md3-trigger-advanced > summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+}

@@ -92,6 +92,7 @@ for (const size of [
       await expect(trigger).toHaveAttribute("aria-label", "Trigger, Schedule: every 6h");
 
       await page.getByRole("button", { name: "Use webhook" }).click();
+      await page.getByText("Advanced", { exact: true }).click();
       await page.getByLabel("Preset").selectOption("github");
       await page.getByLabel("Secret variable name").fill("GH_SECRET");
       await page.getByRole("button", { name: "Save trigger" }).click();
