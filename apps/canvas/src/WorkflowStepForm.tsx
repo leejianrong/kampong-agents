@@ -57,6 +57,9 @@ export interface WorkflowStepFormProps {
   initial?: { kind?: StepKind; targetId?: string; position?: string };
 }
 
+/** `{{ }}` references can't name an id with spaces or symbols, so the field only lets the safe ones through. */
+const toStepId = (v: string) => v.replace(/\s+/g, "_").replace(/[^A-Za-z0-9_-]/g, "");
+
 export function WorkflowStepForm({
   version,
   scope: workflowScope,
@@ -300,11 +303,12 @@ export function WorkflowStepForm({
           value={step}
           autoFocus={initial !== undefined}
           aria-describedby="step-id-hint"
-          onChange={(e) => setStep(e.target.value)}
+          onChange={(e) => setStep(toStepId(e.target.value))}
         />
       </label>
       <p id="step-id-hint" className="md3-body-small md3-field__hint">
-        A short name, like refund_ok. Later steps use it to read this step's result.
+        A short name, like refund_ok. Spaces become underscores. Later steps use it to read this
+        step's result.
       </p>
 
       {kind === "action" && (
