@@ -63,7 +63,7 @@ export interface ActionContext {
   /** No spec file yet: only the actions that need no spec are offered. */
   noSpecYet: boolean;
   /** Secrets the workflow reads that have no value; undefined until known. */
-  missingSecrets?: number;
+  missingSecrets?: string[];
   /** Replay uses recorded data, so a missing key is only a heads-up until Live or Deploy (KAM-278). */
   replay?: boolean;
   /** How many vars the spec declares, and what starts a run in words ("Every 6 hours"): shown on the status chips. */
@@ -155,15 +155,15 @@ export function buildActions(ctx: ActionContext): ActionDescriptor[] {
         ? [
             form("secrets", "variables", "status", "Secrets", {
               keywords: ["keys", "tokens", "env"],
-              ...(ctx.missingSecrets
+              ...(ctx.missingSecrets?.length
                 ? {
                     tone: ctx.replay ? ("quiet" as const) : ("warn" as const),
                     title: ctx.replay
-                      ? "Replay uses recorded data, so these are only needed for Live runs"
-                      : "Keys this workflow needs that have no value yet: open to set them",
+                      ? `Replay uses recorded data, so these are only needed for Live runs: ${ctx.missingSecrets.join(", ")}`
+                      : `No value yet for ${ctx.missingSecrets.join(", ")}: open to set them`,
                     badge: {
-                      count: ctx.missingSecrets,
-                      words: `${ctx.missingSecrets} missing`,
+                      count: ctx.missingSecrets.length,
+                      words: `${ctx.missingSecrets.length} missing`,
                     },
                   }
                 : {}),
