@@ -36,6 +36,13 @@ describe("WorkflowStepForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("turns spaces into underscores and drops symbols in the Step ID (KAM-379)", () => {
+    render(<WorkflowStepForm onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    const field = screen.getByLabelText("Step ID") as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "Check refund ok!" } });
+    expect(field.value).toBe("Check_refund_ok");
+  });
+
   it("sets confidence_gate: true when the checkbox is checked", () => {
     const onSubmit = vi.fn();
     render(<WorkflowStepForm onSubmit={onSubmit} onCancel={vi.fn()} />);
