@@ -74,8 +74,8 @@ export function VarsPanel({ version, vars, onSave, onRemove }: VarsPanelProps) {
         </button>
       </div>
       <p className="md3-body-small md3-field__hint">
-        Inputs the spec declares under <code>vars:</code>. A run takes a value with{" "}
-        <code>--var name=value</code>, and an expression reads it as <code>vars.name</code>.
+        Values you can change between runs. Write <code>{"{{ vars.name }}"}</code> in a step's
+        prompt to use one; a run asks for its value.
       </p>
       {!supported && <VersionGate what="Vars" />}
 

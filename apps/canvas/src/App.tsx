@@ -643,7 +643,6 @@ export function App({
   // KAM-214, KAM-287: the secrets the workflow reads that have no value yet; undefined until known. The count is on
   // the status bar, and the names let a live run say what it needs before it asks to confirm.
   const [missingNames, setMissingNames] = useState<string[] | undefined>(undefined);
-  const missingSecrets = missingNames?.length;
   const [runsOpen, setRunsOpen] = useState(false);
   const [evalsOpen, setEvalsOpen] = useState(false);
   const runSession = useRunSession(api, runTracker, {
@@ -1390,7 +1389,7 @@ export function App({
     hasUsage: api.getUsage !== undefined,
     hasTemplates: api.startFromTemplate !== undefined && templates.length > 0,
     noSpecYet: emptyKind === "new",
-    ...(missingSecrets !== undefined && { missingSecrets }),
+    ...(missingNames !== undefined && { missingSecrets: missingNames }),
     replay: runSession.mode === "replay",
     varCount: Object.keys(spec?.vars ?? {}).length,
     ...(spec?.agent.trigger && { triggerSummary: triggerSummary(spec.agent.trigger) }),

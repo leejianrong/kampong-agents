@@ -189,15 +189,16 @@ describe("status chips (KAM-246)", () => {
     expect(chip("vars", { varCount: 0 })?.detail).toBeUndefined();
     expect(chip("trigger", { triggerSummary: "Every 6 hours" })?.detail).toBe("Every 6 hours");
     expect(chip("trigger")?.detail).toBeUndefined();
-    expect(chip("secrets", { missingSecrets: 4 })).toMatchObject({
+    expect(chip("secrets", { missingSecrets: ["A", "B", "C", "D"] })).toMatchObject({
       tone: "warn",
+      title: expect.stringContaining("A, B, C, D"),
       badge: { count: 4, words: "4 missing" },
     });
-    expect(chip("secrets", { missingSecrets: 0 })?.tone).toBeUndefined();
+    expect(chip("secrets", { missingSecrets: [] })?.tone).toBeUndefined();
   });
 
   it("does not raise a missing secret as an error in Replay, which needs no keys (KAM-278)", () => {
-    expect(chip("secrets", { missingSecrets: 4, replay: true })).toMatchObject({
+    expect(chip("secrets", { missingSecrets: ["A", "B", "C", "D"], replay: true })).toMatchObject({
       tone: "quiet",
       badge: { count: 4, words: "4 missing" },
     });
