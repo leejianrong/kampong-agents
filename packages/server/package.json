@@ -13,7 +13,7 @@
     "db:migrate": "node dist/db/migrate.js"
   },
   "dependencies": {
-    "@better-auth/scim": "1.7.31",
+    "@better-auth/scim": "1.7.32",
     "@better-auth/sso": "1.7.31",
     "@fastify/static": "^10.1.6",
     "@kampong/canvas-app": "*",
