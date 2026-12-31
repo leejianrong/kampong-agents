@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@better-auth/scim": "1.7.31",
-    "@better-auth/sso": "1.7.31",
+    "@better-auth/sso": "1.7.32",
     "@fastify/static": "^10.1.6",
     "@kampong/canvas-app": "*",
     "@kampong/engine": "*",
